@@ -491,3 +491,6 @@ aderes__arships.p
 adeuib__rdbutt.p
 adeuib__rdtogg.p
 //017 issues <--
+netlib_OpenEdge_Web_DataObject_Writer_OpenAPI30ServiceWriter.cls
+netlib_OpenEdge_Net_HTTP_Lib_ABLSockets_ABLSocketLibraryBuilder.cls
+darest_get_users.p
