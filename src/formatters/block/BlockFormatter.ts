@@ -89,7 +89,10 @@ export class BlockFormater extends AFormatter implements IFormatter {
         let colonDelta = 0;
         let blockStatementsStartRows = node.children
             .filter((child) => {
-                if (child.type === SyntaxNodeType.ColonKeyword) {
+                if (
+                    child.type === SyntaxNodeType.ColonKeyword ||
+                    child.type === SyntaxNodeType.DotKeyword
+                ) {
                     // indexOfColon = child.startPosition.column;
                     colonDelta =
                         child.endPosition.column - child.startPosition.column;
