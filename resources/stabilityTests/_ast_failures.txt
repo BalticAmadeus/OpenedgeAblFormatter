@@ -479,3 +479,5 @@ darest_get_users.p
 adeshar__mlmgr.p
 adm2_support_b2bd.w
 OpenEdge_DataAdmin_Cdc.cls
+OpenEdge_Net_HTTP_Filter_Header_SetCookieSetHeaderFilter.cls
+OpenEdge_Net_HTTP_Filter_Header_TransferEncodingSetHeaderFilter.cls
