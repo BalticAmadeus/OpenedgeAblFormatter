@@ -1,0 +1,43 @@
+# Runs the CLI Regression suite (src/test/suite/cliRegression.test.ts) against the
+# bundled out/cli/cli.js on every pull request, whatever its target branch, so it
+# shows up as its own check and can be made a required status check.
+
+name: CLI Regression
+
+permissions:
+    contents: read
+
+on:
+    push:
+        branches: ["develop", "main"]
+    pull_request:
+
+jobs:
+    cli-regression:
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, windows-latest, macos-latest]
+        env:
+            VSCODE_VERSION: "1.109.5"
+        runs-on: ${{ matrix.os }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v5
+
+            - name: Install Node.js
+              uses: actions/setup-node@v5
+              with:
+                  node-version: 24.x
+                  cache: npm
+
+            - run: npm ci
+
+            # pretest-cli-regression compiles, lints and builds the CLI bundle first.
+            - name: Run CLI Regression Tests
+              run: xvfb-run -a npm run test-cli-regression
+              if: runner.os == 'Linux'
+
+            - name: Run CLI Regression Tests (Non-Linux)
+              run: npm run test-cli-regression
+              if: runner.os != 'Linux'

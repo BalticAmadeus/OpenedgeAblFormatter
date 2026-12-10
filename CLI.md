@@ -244,7 +244,10 @@ npm run test-cli-regression
 
 This command compiles and lints the source, builds `out/cli/cli.js`, and runs
 only the `CLI Regression` suite. `npm test` also builds the bundle first and
-runs this suite together with all the others, which is how CI covers it.
+runs this suite together with all the others. In CI it runs as its own
+workflow (`.github/workflows/cli-regression.yml`) on every pull request,
+whatever the target branch, on Linux, Windows and macOS. The main `test` job
+skips it (`TEST_GREP_INVERT`) so it doesn't run twice.
 
 ### GitHub Actions Example
 
