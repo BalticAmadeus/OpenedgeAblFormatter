@@ -100,6 +100,7 @@ export class FindFormatter extends AFormatter implements IFormatter {
                     fullText.eolDelimiter
                 );
                 break;
+            // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
             case SyntaxNodeType.Error:
                 newString = FormatterHelper.getCurrentText(node, fullText);
                 break;
@@ -140,6 +141,7 @@ export class FindFormatter extends AFormatter implements IFormatter {
                         );
                     }
                     break;
+                // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
                 case SyntaxNodeType.Error:
                     resultString = resultString.concat(
                         FormatterHelper.getCurrentText(node, fullText)
