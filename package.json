@@ -165,12 +165,34 @@
           "category": "Find",
           "description": "Enable FIND formatting"
         },
+        "AblFormatter.findFormattingWhereLocation": {
+          "order": 301,
+          "type": "string",
+          "default": "Same",
+          "enum": [
+            "New",
+            "Same"
+          ],
+          "category": "Find",
+          "description": "Should WHERE keyword be on a new line or the same line as the table name?"
+        },
         "AblFormatter.forFormatting": {
           "order": 400,
           "type": "boolean",
           "default": "true",
           "category": "For",
           "description": "Enable FOR formatting"
+        },
+        "AblFormatter.forFormattingWhereLocation": {
+          "order": 401,
+          "type": "string",
+          "default": "Same",
+          "enum": [
+            "New",
+            "Same"
+          ],
+          "category": "For",
+          "description": "Should WHERE keyword be on a new line or the same line as the table name?"
         },
         "AblFormatter.caseFormatting": {
           "order": 500,
@@ -470,7 +492,8 @@
     "vscode:prepublish": "npm run esbuild-base -- --minify && npm run build-cli-prod",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile && npm run lint && npm run build-cli",
+    "inspect-abl": "node ./scripts/inspect-abl.js",
+    "pretest": "npm run compile && npm run lint",
     "lint": "eslint src --ext ts",
     "prep-ui-test": "npm run delete-out && npm run compile && extest setup-tests -s ./.test_dir -e ./.ext_dir -c 1.85.1 -t stable",
     "run-ui-test": "npm run copy-test-settings && npm run copy-test-cases && npm run compile && extest run-tests './out/ui-test/testRunner.js' -s ./.test_dir -e ./.ext_dir -c 1.85.1 -t stable",
