@@ -125,7 +125,7 @@ suite("CLI Regression", function () {
         assert.match(result.stderr, /File not found/);
     });
 
-    test("a nonexistent --config path warns and falls back to defaults, instead of failing silently", () => {
+    test("a nonexistent --config path exits 1 instead of silently using defaults", () => {
         const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-badconfig-"));
         const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
         const tempInputPath = path.join(tempDir, "input.p");
@@ -134,6 +134,7 @@ suite("CLI Regression", function () {
         const result = spawnSync(process.execPath, [
             cliPath,
             tempInputPath,
+            "--check",
             "--config",
             path.join(tempDir, "does-not-exist.json"),
         ], {
@@ -141,8 +142,27 @@ suite("CLI Regression", function () {
             env: { ...process.env, NODE_PATH: nodePathDir },
         });
 
-        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(result.status, 1);
         assert.match(result.stderr, /Config file not found/);
+    });
+
+    test("an invalid config file exits 1 instead of silently using defaults", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-invalidconfig-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const tempInputPath = path.join(tempDir, "input.p");
+        fs.copyFileSync(path.join(fixtureDir, "target.p"), tempInputPath);
+        const configPath = path.join(tempDir, "broken.json");
+        fs.writeFileSync(configPath, "{ not json", "utf8");
+
+        const result = spawnSync(process.execPath, [
+            cliPath, tempInputPath, "--check", "--config", configPath,
+        ], {
+            encoding: "utf8",
+            env: { ...process.env, NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 1);
+        assert.match(result.stderr, /Could not parse config file/);
     });
 
     test("--check exits 1 and reports that a file would be reformatted", () => {
@@ -185,9 +205,11 @@ suite("CLI Regression", function () {
         });
 
         const customSettingsPath = path.join(tempDir, "custom.ablformatter.json");
+        // tabSize is not set by the fixture's formatterSettingsOverride comment,
+        // which (correctly) beats the config file for the keys it does set.
         const customSettings = {
             ...JSON.parse(fs.readFileSync(settingsPath, "utf8")),
-            assignFormattingAssignLocation: "Same",
+            tabSize: 2,
         };
         fs.writeFileSync(customSettingsPath, JSON.stringify(customSettings), "utf8");
 
@@ -249,10 +271,9 @@ suite("CLI Regression", function () {
         assert.doesNotMatch(configFirst.stdout, /"assignFormatting"/);
     });
 
-    test("multiple files exit 1 instead of silently checking only the first", () => {
-        // Guards a CI false-negative: `abl-format *.p --check` expands to many
-        // files; checking only the first would exit 0 and let unformatted files
-        // through a formatting gate unnoticed.
+    test("--check with multiple files checks every file and exits 1 if any needs formatting", () => {
+        // Guards a CI false-negative: `abl-format a.p b.p --check` must not
+        // stop after (or only look at) the first, already-formatted file.
         const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-multifile-"));
         const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
 
@@ -273,24 +294,162 @@ suite("CLI Regression", function () {
             env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
         });
 
-        assert.strictEqual(result.status, 1);
-        assert.match(result.stderr, /Expected exactly one file/);
+        assert.strictEqual(result.status, 1, result.stderr);
+        assert.match(result.stdout, /a-formatted\.p is already formatted/);
+        assert.match(result.stdout, /b-unformatted\.p would be reformatted/);
+        assert.match(result.stdout, /2 file\(s\) processed: 1 would be reformatted/);
     });
 
-    test("a directory argument is reported clearly rather than as a raw EISDIR", () => {
-        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-isdir-"));
+    test("printing to stdout rejects multiple files instead of concatenating them", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-multistdout-"));
         const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
-        const subDir = path.join(tempDir, "some-directory");
-        fs.mkdirSync(subDir);
+        const first = path.join(tempDir, "a.p");
+        const second = path.join(tempDir, "b.p");
+        fs.copyFileSync(path.join(fixtureDir, "input.p"), first);
+        fs.copyFileSync(path.join(fixtureDir, "input.p"), second);
 
-        const result = spawnSync(process.execPath, [cliPath, subDir], {
+        const result = spawnSync(process.execPath, [cliPath, first, second], {
             encoding: "utf8",
             env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
         });
 
         assert.strictEqual(result.status, 1);
-        assert.match(result.stderr, /Not a file/);
-        assert.doesNotMatch(result.stderr, /EISDIR/);
+        assert.match(result.stderr, /accepts exactly one file/);
+        assert.strictEqual(result.stdout, "");
+    });
+
+    test("a directory is searched recursively for ABL files, skipping dot-folders", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-dir-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const srcDir = path.join(tempDir, "src");
+        fs.mkdirSync(path.join(srcDir, "nested"), { recursive: true });
+        fs.mkdirSync(path.join(srcDir, ".hidden"));
+        fs.copyFileSync(path.join(fixtureDir, "input.p"), path.join(srcDir, "nested", "deep.cls"));
+        fs.copyFileSync(path.join(fixtureDir, "input.p"), path.join(srcDir, ".hidden", "skip.p"));
+        fs.writeFileSync(path.join(srcDir, "notes.txt"), "not ABL", "utf8");
+
+        const result = spawnSync(process.execPath, [
+            cliPath, srcDir, "--write", "--config", settingsPath,
+        ], {
+            encoding: "utf8",
+            env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.match(result.stdout, /Formatted: .*deep\.cls/);
+        assert.strictEqual(
+            normalize(fs.readFileSync(path.join(srcDir, "nested", "deep.cls"), "utf8")),
+            normalize(fs.readFileSync(path.join(fixtureDir, "target.p"), "utf8"))
+        );
+        assert.strictEqual(
+            fs.readFileSync(path.join(srcDir, ".hidden", "skip.p"), "utf8"),
+            fs.readFileSync(path.join(fixtureDir, "input.p"), "utf8")
+        );
+    });
+
+    test("an empty directory is an error rather than a silent pass", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-emptydir-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const emptyDir = path.join(tempDir, "empty");
+        fs.mkdirSync(emptyDir);
+
+        const result = spawnSync(process.execPath, [cliPath, emptyDir, "--check"], {
+            encoding: "utf8",
+            env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 1);
+        assert.match(result.stderr, /No ABL files/);
+    });
+
+    test("reads from stdin with '-' and writes the formatted code to stdout", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-stdin-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+
+        const result = spawnSync(process.execPath, [cliPath, "-", "--config", settingsPath], {
+            encoding: "utf8",
+            input: fs.readFileSync(path.join(fixtureDir, "input.p"), "utf8"),
+            env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(
+            normalize(result.stdout),
+            normalize(fs.readFileSync(path.join(fixtureDir, "target.p"), "utf8"))
+        );
+    });
+
+    test("uses the nearest .ablformatter.json unless --config or --no-config is given", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-discover-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const nestedDir = path.join(tempDir, "project", "src");
+        fs.mkdirSync(nestedDir, { recursive: true });
+        const inputPath = path.join(nestedDir, "block.p");
+        fs.writeFileSync(inputPath, "DO:\nMESSAGE \"x\".\nEND.\n", "utf8");
+        fs.writeFileSync(
+            path.join(tempDir, "project", ".ablformatter.json"),
+            JSON.stringify({ tabSize: 2 }),
+            "utf8"
+        );
+        const env = { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir };
+
+        const discovered = spawnSync(process.execPath, [cliPath, inputPath], { encoding: "utf8", env });
+        const ignored = spawnSync(process.execPath, [cliPath, inputPath, "--no-config"], { encoding: "utf8", env });
+
+        assert.strictEqual(discovered.status, 0, discovered.stderr);
+        assert.strictEqual(ignored.status, 0, ignored.stderr);
+        assert.strictEqual(discovered.stdout, "DO:\n  MESSAGE \"x\".\nEND.\n");
+        assert.strictEqual(ignored.stdout, "DO:\n    MESSAGE \"x\".\nEND.\n");
+    });
+
+    test("a formatterSettingsOverride comment beats the config file, prefixed or not", () => {
+        // The config uses unprefixed keys ("assignFormattingEndDotLocation")
+        // while the in-file override uses prefixed ones; the override must win.
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-override-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const inputPath = path.join(tempDir, "input.p");
+        fs.copyFileSync(path.join(fixtureDir, "input.p"), inputPath);
+
+        const result = spawnSync(process.execPath, [cliPath, inputPath, "--config", settingsPath], {
+            encoding: "utf8",
+            env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(
+            normalize(result.stdout),
+            normalize(fs.readFileSync(path.join(fixtureDir, "target.p"), "utf8"))
+        );
+    });
+
+    test("--tab-size changes block indentation", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-tabsize-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const inputPath = path.join(tempDir, "block.p");
+        fs.writeFileSync(inputPath, "DO:\nMESSAGE \"x\".\nEND.\n", "utf8");
+        const env = { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir };
+
+        const two = spawnSync(process.execPath, [cliPath, inputPath, "--no-config", "--tab-size", "2"], { encoding: "utf8", env });
+        const invalid = spawnSync(process.execPath, [cliPath, inputPath, "--tab-size=0"], { encoding: "utf8", env });
+
+        assert.strictEqual(two.status, 0, two.stderr);
+        assert.strictEqual(two.stdout, "DO:\n  MESSAGE \"x\".\nEND.\n");
+        assert.strictEqual(invalid.status, 1);
+        assert.match(invalid.stderr, /Invalid tabSize/);
+    });
+
+    test("--version prints the package version", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-version-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const pkg = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8"));
+
+        const result = spawnSync(process.execPath, [cliPath, "--version"], {
+            encoding: "utf8",
+            env: { ...process.env, NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(result.stdout.trim(), pkg.version);
     });
 
     test("--config without a value exits 1 instead of silently using defaults", () => {
@@ -306,6 +465,42 @@ suite("CLI Regression", function () {
 
         assert.strictEqual(result.status, 1);
         assert.match(result.stderr, /--config requires a value/);
+    });
+
+    test("an unknown option exits 1 instead of silently ignoring it", () => {
+        // `--chek` used to be ignored: the CLI printed to stdout and exited 0,
+        // so a typo in a CI formatting gate always passed.
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-unknown-flag-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const tempInputPath = path.join(tempDir, "input.p");
+        fs.copyFileSync(path.join(fixtureDir, "input.p"), tempInputPath);
+
+        const result = spawnSync(process.execPath, [cliPath, tempInputPath, "--chek"], {
+            encoding: "utf8",
+            env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 1);
+        assert.match(result.stderr, /Unknown option: --chek/);
+    });
+
+    test("stdout output is byte-identical to what --write saves", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-stdout-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const tempInputPath = path.join(tempDir, "input.p");
+        fs.copyFileSync(path.join(fixtureDir, "input.p"), tempInputPath);
+        const env = { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir };
+
+        const stdoutResult = spawnSync(process.execPath, [
+            cliPath, tempInputPath, "--config", settingsPath,
+        ], { encoding: "utf8", env });
+        const writeResult = spawnSync(process.execPath, [
+            cliPath, tempInputPath, "--write", "--config", settingsPath,
+        ], { encoding: "utf8", env });
+
+        assert.strictEqual(stdoutResult.status, 0, stdoutResult.stderr);
+        assert.strictEqual(writeResult.status, 0, writeResult.stderr);
+        assert.strictEqual(stdoutResult.stdout, fs.readFileSync(tempInputPath, "utf8"));
     });
 
     test("an invalid telemetry key is rejected without crashing or blocking output", () => {

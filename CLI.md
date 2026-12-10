@@ -28,16 +28,22 @@ Remove it later with `npm uninstall -g openedge-abl-formatter`.
 
 ### Option 2: From an installed VS Code extension
 
-The CLI ships inside the extension package, so if you already have the
-OpenEdge ABL Formatter installed you can run it without cloning anything.
-VS Code does not put extension binaries on your `PATH`, so invoke it via `node`:
+The CLI ships inside the extension package (from the first release that
+includes it), so if you already have the OpenEdge ABL Formatter installed you
+can run it without cloning anything. VS Code does not put extension binaries on
+your `PATH`, so invoke it via `node`. Extension folders are lower-case and
+versioned (`balticamadeus.openedge-abl-formatter-<version>`):
 
 ```bash
-# Linux / macOS
-node ~/.vscode/extensions/BalticAmadeus.openedge-abl-formatter-*/out/cli/cli.js myfile.p
+# Linux / macOS (the shell expands the * glob)
+node ~/.vscode/extensions/balticamadeus.openedge-abl-formatter-*/out/cli/cli.js myfile.p
+```
 
-# Windows (PowerShell)
-node $env:USERPROFILE\.vscode\extensions\BalticAmadeus.openedge-abl-formatter-*\out\cli\cli.js myfile.p
+```powershell
+# Windows (PowerShell does not expand * for native commands, so resolve it first;
+# Select-Object -Last 1 picks the newest version if several are installed)
+$cli = (Resolve-Path "$env:USERPROFILE\.vscode\extensions\balticamadeus.openedge-abl-formatter-*\out\cli\cli.js" | Select-Object -Last 1).Path
+node $cli myfile.p
 ```
 
 Add a shell alias or function if you use it often.
@@ -63,12 +69,34 @@ npx openedge-abl-formatter myfile.p
 
 ## Usage
 
-Each invocation takes exactly **one** file. Passing more than one is an error
-(exit code `1`) rather than silently formatting just the first — otherwise
-`abl-format *.p --check` would expand to many files, check only one, and exit
-`0`, quietly letting unformatted files through a CI gate. There is no glob
-expansion or batch mode built in; loop over files yourself (see
-[CI/CD Integration](#cicd-integration) below).
+```text
+abl-format <file> [OPTIONS]                 Print the formatted file to stdout
+abl-format <file|dir>... --check [OPTIONS]  Report files that need formatting
+abl-format <file|dir>... --write [OPTIONS]  Format files in place
+abl-format - [OPTIONS]                      Read from stdin, print to stdout
+```
+
+| Option | Description |
+| --- | --- |
+| `--write`, `-w` | Write formatted code back to the file(s). Unchanged files are not rewritten. |
+| `--check`, `-c` | Exit `1` if any file would be reformatted. Nothing is written. |
+| `--quiet`, `-q` | Only print files that change, and errors. |
+| `--config <path>` | Use this config file instead of the nearest `.ablformatter.json`. |
+| `--no-config` | Ignore `.ablformatter.json` files and use the default settings. |
+| `--tab-size <n>` | Indentation width, 1–16. Overrides `tabSize` from the config (default `4`). |
+| `--verbose`, `-v` | Diagnostics on stderr, including which config each file used. |
+| `--telemetry` | Opt into CLI telemetry (see below). |
+| `--version` | Print the formatter version. |
+| `--help`, `-h` | Show help. |
+
+Value options also accept `--option=value` (for example `--tab-size=2`).
+
+**Exit codes:** `0` on success (with `--check`: every file is already
+formatted). `1` if `--check` found files to reformat, or on any error: a
+missing file, an empty directory, an unknown option or an invalid config.
+
+Unknown options are an error, so a typo such as `--chek` fails loudly instead
+of silently printing to stdout and exiting `0`.
 
 ### Basic Formatting (output to stdout)
 
@@ -76,38 +104,66 @@ expansion or batch mode built in; loop over files yourself (see
 abl-format myfile.p
 ```
 
-Outputs the formatted code to standard output, leaving the original file unchanged.
+Outputs the formatted code to standard output, leaving the original file
+unchanged. The output is byte-for-byte what `--write` would save, so
+`abl-format myfile.p > formatted.p` and `--write` produce identical files.
+Stdout mode accepts exactly one file; use `--check` or `--write` for several.
+
+### Reading from stdin
+
+```bash
+cat myfile.p | abl-format -
+```
+
+`-` reads the code from stdin and prints the result to stdout. It works with
+`--check` too, but not with `--write`. Config discovery starts from the current
+directory. This is the mode to use for editor integrations.
 
 ### Format in Place
 
 ```bash
 abl-format myfile.p --write
+abl-format src --write --quiet      # a whole folder, listing only changed files
 ```
 
-Overwrites the file with formatted code.
+Overwrites changed files with formatted code and prints `Formatted: <file>`.
+Files that are already formatted are left untouched (timestamps included).
 
 ### Check Mode
 
 ```bash
 abl-format myfile.p --check
+abl-format src tests --check        # files and folders can be mixed
 ```
 
-Checks if a file would be reformatted:
-- Exit code `0` if file is already formatted
-- Exit code `1` if file would be reformatted
+Checks whether files would be reformatted:
+- Exit code `0` if every file is already formatted
+- Exit code `1` if any file would be reformatted (all files are still checked
+  and listed, followed by a summary line)
 
 Great for CI/CD pipelines to enforce formatting standards.
+
+### Files, folders and globs
+
+Pass any number of files and folders. Folders are searched recursively for
+`.p`, `.i`, `.cls` and `.w` files, skipping `node_modules` and folders whose
+name starts with `.` (such as `.git`). A file passed explicitly is formatted
+whatever its extension. A folder with no ABL files is an error, so a typo in
+a CI path can't pass silently. Your shell's glob expansion also works:
+`abl-format src/*.cls --check`.
 
 ### Use Custom Configuration
 
 ```bash
-abl-format myfile.p --config .ablformatter.json
+abl-format myfile.p --config team-settings.json
 ```
 
-Load formatting settings from a JSON configuration file. If the path doesn't
-exist, the CLI prints a warning to stderr and falls back to default settings
-rather than failing silently; if the file exists but isn't valid JSON, it
-warns and falls back the same way.
+Without `--config`, each file uses the nearest `.ablformatter.json` found in
+its own folder or any parent folder (see
+[Configuration File Format](#configuration-file-format)). `--no-config` turns
+that off. If a config file is missing, isn't valid JSON or isn't a JSON object,
+the run fails with exit code `1`. It never falls back to defaults, because a
+`--check` against settings nobody asked for is worse than a clear error.
 
 ### Verbose Output
 
@@ -140,10 +196,16 @@ instead. No file contents, file names, or paths are ever included.
 
 ## Configuration File Format
 
-Create a `.ablformatter.json` file in your project root:
+Create a `.ablformatter.json` file in your project root. Every file below that
+folder picks it up automatically (the nearest file wins). It holds the same
+settings as the VS Code extension; keys may be written with or without the
+`AblFormatter.` prefix. Anything you leave out keeps its default value.
+`tabSize` sets the indentation width, which in VS Code comes from the
+editor:
 
 ```json
 {
+  "tabSize": 4,
   "AblFormatter.assignFormatting": true,
   "AblFormatter.assignFormattingAssignLocation": "New",
   "AblFormatter.assignFormattingAlignRightExpression": "Yes",
@@ -151,7 +213,9 @@ Create a `.ablformatter.json` file in your project root:
   "AblFormatter.ifFormatting": true,
   "AblFormatter.caseFormatting": true,
   "AblFormatter.forFormatting": true,
+  "AblFormatter.forFormattingWhereLocation": "Same",
   "AblFormatter.findFormatting": true,
+  "AblFormatter.findFormattingWhereLocation": "Same",
   "AblFormatter.blockFormatting": true,
   "AblFormatter.propertyFormatting": true,
   "AblFormatter.temptableFormatting": true,
@@ -161,6 +225,12 @@ Create a `.ablformatter.json` file in your project root:
   "AblFormatter.expressionFormatting": true
 }
 ```
+
+Settings are applied in this order, later ones winning:
+1. built-in defaults
+2. the config file
+3. `--tab-size`
+4. a `/* formatterSettingsOverride */` comment at the top of the ABL file itself
 
 ## CI/CD Integration
 
@@ -173,22 +243,20 @@ npm run test-cli-regression
 ```
 
 This command compiles and lints the source, builds `out/cli/cli.js`, and runs
-only the `CLI Regression` suite.
+only the `CLI Regression` suite. `npm test` also builds the bundle first and
+runs this suite together with all the others, which is how CI covers it.
 
 ### GitHub Actions Example
 
-The CLI checks one file per invocation, so loop over your files explicitly:
+Point `--check` at your source folders. Every file is checked and listed, and
+the step fails if any file needs formatting:
 
 ```yaml
 - name: Check ABL formatting
   run: |
     npm install
     npm run build-cli
-    status=0
-    while IFS= read -r -d '' file; do
-      node out/cli/cli.js --check "$file" || status=1
-    done < <(find . \( -name '*.p' -o -name '*.cls' -o -name '*.i' \) -print0)
-    exit $status
+    node out/cli/cli.js src --check --quiet
 ```
 
 ### Pre-commit Hook Example
@@ -197,19 +265,14 @@ Create `.git/hooks/pre-commit`:
 
 ```bash
 #!/bin/bash
-FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(p|cls|i|w)$')
-if [ -z "$FILES" ]; then
-  exit 0
-fi
+mapfile -t FILES < <(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(p|cls|i|w)$')
+[ ${#FILES[@]} -eq 0 ] && exit 0
 
-for FILE in $FILES; do
-  node out/cli/cli.js --check "$FILE"
-  if [ $? -ne 0 ]; then
-    echo "ABL file not formatted: $FILE"
-    echo "Run: node out/cli/cli.js --write '$FILE'"
-    exit 1
-  fi
-done
+if ! node out/cli/cli.js "${FILES[@]}" --check --quiet; then
+  echo "Some ABL files are not formatted. Run:"
+  echo "  node out/cli/cli.js ${FILES[*]} --write"
+  exit 1
+fi
 ```
 
 ## Examples
@@ -217,24 +280,22 @@ done
 ### Format all ABL files in a directory
 
 ```bash
-for file in src/**/*.p src/**/*.cls; do
-  abl-format "$file" --write
-done
+abl-format src --write
 ```
 
 ### Format and pipe through other tools
 
 ```bash
-abl-format myfile.p | cat > formatted.p
+abl-format myfile.p | diff myfile.p -      # preview the changes as a diff
 ```
 
 ### Validate formatting in CI
 
 ```bash
-if abl-format myfile.p --check; then
-  echo "File is properly formatted"
+if abl-format src --check --quiet; then
+  echo "All files are properly formatted"
 else
-  echo "File needs formatting"
+  echo "Some files need formatting"
   exit 1
 fi
 ```
@@ -245,10 +306,17 @@ fi
 
 Make sure you've run `npm run build-cli` first to bundle the WASM files.
 
+### Settings don't seem to apply
+
+Run with `--verbose`: stderr shows which `.ablformatter.json` (or "default
+settings") each file used. A `/* formatterSettingsOverride */` comment at the
+top of a file beats the config file for the keys it sets.
+
 ### Formatting not working as expected
 
 - Check your configuration file syntax
-- Use `--verbose` to see what formatters are being applied
+- Use `--verbose` for parser and edit diagnostics on stderr; set
+  `ABL_FORMATTER_VERBOSE=1` as well to list which formatters were registered
 - Compare with settings in VS Code extension
 
 ## Environment Variables
@@ -261,20 +329,19 @@ Make sure you've run `npm run build-cli` first to bundle the WASM files.
 
 ## Performance
 
-The CLI formatter is optimized for single-file operations. For batch processing of many files, consider:
-
-1. Using parallel execution with tools like GNU `parallel` or `xargs`
-2. Running the formatter once per file to avoid memory overhead
-3. Setting up CI/CD jobs to process files in groups
+The parser and formatters are loaded once per run, so formatting a whole folder
+in one call (`abl-format src --write`) is much faster than starting the CLI
+once per file. Files are processed one after another. For very large
+codebases you can still split folders across parallel jobs.
 
 ## Limitations
 
 - The CLI supports the same formatting rules as the VS Code extension,
   including `/* formatterSettingsOverride */` comments in the source file
-  itself — they're handled by the same shared formatting engine
-- Each invocation processes exactly one file — no glob expansion or batch mode;
-  passing multiple files exits `1` with an error rather than silently
-  formatting only the first
+  itself. They're handled by the same shared formatting engine, and an
+  override in one file never affects the next file in the same run
+- Stdout mode formats exactly one file (or stdin); use `--check` or `--write`
+  for several files or folders
 - Telemetry is opt-in in CLI mode
 
 ## Building from Source
@@ -294,4 +361,4 @@ re-run `npm run build-cli-dev` after each change you want reflected.
 
 ## License
 
-See [LICENSE](../LICENSE) file in the repository root.
+See [LICENSE](./LICENSE) file in the repository root.

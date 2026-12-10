@@ -21,3 +21,4 @@ resources/testResults/**
 resources/compilationTests/**
 resources/ade-sourceCode/**
 resources/cliExamples/**
+.ablformatter.json

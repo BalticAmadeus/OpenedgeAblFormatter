@@ -48,14 +48,15 @@ You can also use the formatter from the command line without VS Code:
 # Format and output to stdout
 node out/cli/cli.js myfile.p
 
-# Format in place
+# Format files or whole folders in place
 node out/cli/cli.js myfile.p --write
+node out/cli/cli.js src --write
 
-# Check if file needs formatting (exit 0 if ok, 1 if needs formatting)
-node out/cli/cli.js myfile.p --check
+# Check formatting, e.g. in CI (exit 0 if ok, 1 if anything needs formatting)
+node out/cli/cli.js src --check
 
-# Use custom config
-node out/cli/cli.js myfile.p --config .ablformatter.json
+# Use a custom config (by default the nearest .ablformatter.json is used)
+node out/cli/cli.js myfile.p --config team-settings.json
 ```
 
 See [CLI.md](./CLI.md) for complete CLI documentation and CI/CD integration examples.
