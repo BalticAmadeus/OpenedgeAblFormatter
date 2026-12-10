@@ -41,6 +41,7 @@ export class CliConfigurationManager implements IConfigurationManager {
 
     private initializeDefaults(): void {
         this.settings = {
+            "AblFormatter.expandCompactCode": true,
             "AblFormatter.assignFormatting": true,
             "AblFormatter.assignFormattingAssignLocation": "New",
             "AblFormatter.assignFormattingAlignRightExpression": "Yes",

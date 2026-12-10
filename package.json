@@ -117,6 +117,12 @@
     "configuration": {
       "title": "Abl Formatter",
       "properties": {
+        "AblFormatter.expandCompactCode": {
+          "order": 90,
+          "type": "boolean",
+          "default": true,
+          "description": "Put compact statements and block members on separate lines before formatting. Disable to preserve the legacy inline layout. Files with parse errors or annotations (including formatter exclusions) are not expanded."
+        },
         "AblFormatter.assignFormatting": {
           "order": 100,
           "type": "boolean",
@@ -493,6 +499,10 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "inspect-abl": "node ./scripts/inspect-abl.js",
+    "benchmark-minify": "node ./out/cli/benchmarkMinify.js",
+    "prebenchmark-minify": "npm run compile",
+    "test-minify": "mocha --ui tdd ./out/test-minifier/minifyAbl.test.js",
+    "pretest-minify": "npm run compile && npm run build-cli",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src --ext ts",
     "prep-ui-test": "npm run delete-out && npm run compile && extest setup-tests -s ./.test_dir -e ./.ext_dir -c 1.85.1 -t stable",
@@ -531,6 +541,7 @@
     "esbuild": "^0.25.2",
     "eslint": "^8.52.0",
     "glob": "^11.0.1",
+    "js-tiktoken": "^1.0.21",
     "mocha": "^11.3.0",
     "replace-in-file": "^8.3.0",
     "rimraf": "^5.0.5",

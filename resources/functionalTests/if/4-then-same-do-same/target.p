@@ -3,4 +3,6 @@
 "AblFormatter.ifFormattingThenLocation": "Same",
 "AblFormatter.ifFormattingDoLocation": "Same"}*/
 
-if a = b then do: return a. end.
+if a = b then do:
+    return a.
+end.

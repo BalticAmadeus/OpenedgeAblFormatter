@@ -13,6 +13,7 @@ import { MetamorphicEngine } from "../mtest/MetamorphicEngine";
 import { BaseEngineOutput } from "../mtest/EngineParams";
 import { bodyBlockKeywords, SyntaxNodeType } from "../model/SyntaxNodeType";
 import { ExcludeAnnotationType } from "../model/ExcludeAnnotationType";
+import { expandCompactLayout } from "./expandCompactLayout";
 
 export class FormattingEngine {
     private numOfCodeEdits: number = 0;
@@ -51,12 +52,27 @@ export class FormattingEngine {
             this.configurationManager
         );
 
-        this.iterateTree(parseResult.tree, fullText, formatters);
+        let formattingTree = parseResult.tree;
+        if (this.configurationManager.get("expandCompactCode")) {
+            const expanded = expandCompactLayout(
+                formattingTree.rootNode,
+                fullText,
+                this.configurationManager.getTabSize(),
+                this.configurationManager.get("blockFormatting") !== false
+            );
+            if (expanded !== fullText.text) {
+                formattingTree = this.parserHelper.parse(this.fileIdentifier, expanded).tree;
+                fullText.text = expanded;
+                this.numOfCodeEdits++;
+            }
+        }
+
+        this.iterateTree(formattingTree, fullText, formatters);
 
         const newTreeResult = this.parserHelper.parse(
             this.fileIdentifier,
             fullText.text,
-            parseResult.tree
+            formattingTree
         );
         const newTree = newTreeResult.tree;
 
@@ -95,6 +111,9 @@ export class FormattingEngine {
 
         // Always delete trees after use to prevent WASM memory leaks
         parseResult.tree.delete();
+        if (formattingTree !== parseResult.tree) {
+            formattingTree.delete();
+        }
         newTree.delete();
 
         return fullText.text;

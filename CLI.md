@@ -239,6 +239,135 @@ else
 fi
 ```
 
+## AST-safe minification and token benchmark
+
+These are repository development utilities, independent of the formatter's
+two-pass whitespace edits. Install development dependencies first.
+
+```powershell
+npm run benchmark-minify -- .\resources\minifierTests
+npm run benchmark-minify -- C:\path\to\abl-sources
+npm run test-minify
+```
+
+The benchmark compiles TypeScript, recursively reads `.p`, `.cls`, and `.i`
+files (case-insensitive, without following symlinks), and never modifies them.
+It counts tokens locally using `js-tiktoken`'s `cl100k_base` encoding, treating
+special-token spellings in source as ordinary text. No source is uploaded.
+Token counts depend on the encoding; these are not estimates for every model.
+
+The summary reports discovered files, original lines read, verified files/lines,
+original tokens, formatting-only tokens, comment-stripped tokens, percentage
+reductions, and the AST verification pass rate across **all discovered files**.
+A line means a physical source line; a terminal newline does not add an empty
+line. Token totals for all three columns use the **same corpus**: files that
+passed both minification modes. Each rejected file is reported on stderr and
+causes exit code `1`; an empty directory or invalid arguments also exit `1`.
+An empty verified corpus has `N/A` token reductions, not claimed savings.
+
+### Synchronous API after initialization
+
+After `npm run compile`, Node callers can use:
+
+```javascript
+const {
+    initializeAblMinifier,
+    minifyAbl,
+    verifyAblEquivalence,
+} = require("./out/minifier/minifyAbl");
+
+async function example(source) {
+    await initializeAblMinifier(); // once; loads the vendored grammar
+    const compact = minifyAbl(source); // comments kept by default
+    const withoutComments = minifyAbl(source, { stripComments: true });
+    verifyAblEquivalence(source, compact); // also checked by minifyAbl itself
+    return { compact, withoutComments };
+}
+```
+
+`initializeAblMinifier(wasmPath?)` accepts an optional grammar path on its first
+call. `minifyAbl(source, options?)` is synchronous and throws if initialization
+has not completed, the input/output has parse errors or missing nodes, or the
+round-trip AST differs. Trees are released after each operation.
+
+The walker keeps all CST node types, nesting, anonymous tokens, and leaf text,
+including punctuation that this grammar stores only in source gaps.
+Verification ignores only parser-recognized comments and exterior token
+whitespace. Strings and tilde escapes remain unchanged. Safe grouping/comma
+spacing is removed; other token boundaries conservatively retain a single
+space. Statement periods stay separate from following identifiers, qualified
+names keep their adjacency, includes retain safe boundaries, and kept `//`
+comments always end with a real newline. Preprocessor regions are surrounded
+by real newlines.
+
+### Pretty-printing compact input
+
+The shared formatter now puts compact statements, members, and block closing
+keywords on separate lines **before** its existing formatting/indentation
+walks. This is enabled by default in both VS Code and the CLI via
+`AblFormatter.expandCompactCode`. Set it to `false` for legacy inline layout.
+The expansion is part of pass 1; pass 2 remains indentation-only. It uses CST
+boundaries, never periods or colons found inside strings/comments, and does not
+enter includes or preprocessor regions. Files containing parse errors or any
+annotations (including formatter exclusions) are not expanded.
+
+What is expanded:
+
+- Top-level statements that share a line.
+- Blocks written entirely on one line (for example
+  `if a = b then do: return a. end.`), which were previously kept as
+  one-liners.
+- Body statements that share a line inside a multi-line block. The first
+  statement after `:` and the closing `END` of multi-line blocks are still
+  laid out by the existing block formatter.
+- Block bodies are only expanded when `AblFormatter.blockFormatting` is
+  enabled. Trailing comments (`stmt. /* note */`) stay on their line.
+
+`npm run test-minify` tests the new default on compact programs/classes, checks
+readable indentation, AST equivalence, repeat-formatting idempotency, and the
+legacy opt-out.
+
+**Parser/preprocessor limits:** As with the formatter, AST equivalence is
+relative to the vendored tree-sitter grammar, not proof of compiler equivalence
+under every include/macro expansion or line-number-sensitive preprocessor
+environment. Whole `&IF ... &ENDIF` regions and other
+`preprocessor_directive` nodes are opaque to this grammar. They are preserved
+verbatim in **both** modes, including internal whitespace, comments, and
+unparsed branch contents. `stripComments` removes only comments that the parser
+actually exposes; comment-looking text inside strings is never removed.
+
+Nested ABL block comments are another upstream grammar gap. For example:
+
+```powershell
+npm run inspect-abl -- "/* outer /* nested */ tail */"
+```
+
+The inspector shows the first closing delimiter ending the comment too early:
+
+```text
+source_code | 0:0 -> 0:29
+  comment | 0:0 -> 0:21
+    /* | 0:0 -> 0:2
+    / | 0:20 -> 0:21
+  ERROR | 0:22 -> 0:29
+    identifier | 0:22 -> 0:26
+    * | 0:26 -> 0:28
+    / | 0:28 -> 0:29
+```
+
+The minifier rejects this input rather than interpreting the error node.
+Support requires fixing nested comment parsing upstream and rebuilding the
+vendored grammar; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+On Node/V8 installations that crash in the existing WASM parser's optimizing
+compiler, the baseline WASM compiler can be used without changing the grammar:
+
+```powershell
+npm run test-minify -- --node-option liftoff-only
+npm run compile
+node --liftoff-only .\out\cli\benchmarkMinify.js .\resources\minifierTests
+```
+
 ## Troubleshooting
 
 ### "tree-sitter-abl.wasm not found"
