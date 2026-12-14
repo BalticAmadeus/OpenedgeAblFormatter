@@ -53,7 +53,9 @@ We implemented extensive settings configuration to allow users to easily tailor 
 | assign formatting align right expression            | string  | Yes         | Yes, No                | Should right expression be aligned by longest one                                       |
 | assign formatting end dot location                  | string  | New aligned | New, New aligned, Same | Should end dot be located on a new line or the same line as the ASSIGN keyword          |
 | find formatting                                     | boolean | true        | true,false             | Enable FIND formatting                                                                  |
+| find formatting where location                      | string  | Same        | New, Same              | Should WHERE keyword be on a new line or the same line as the table name?               |
 | for formatting                                      | boolean | true        | true,false             | Enable FOR formatting                                                                   |
+| for formatting where location                       | string  | Same        | New, Same              | Should WHERE keyword be on a new line or the same line as the table name?               |
 | case formatting                                     | boolean | true        | true,false             | Enable CASE formatting                                                                  |
 | case formatting then location                       | string  | Same        | New, Same              | Should THEN clause be on a new line or the same line as the CASE keyword?               |
 | case formatting do location                         | string  | Same        | New, Same              | Should DO block be on a new line or the same line as the THEN keyword                   |
