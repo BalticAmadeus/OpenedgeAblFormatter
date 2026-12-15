@@ -4,10 +4,11 @@
 import * as assert from "node:assert";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { exec, spawn } from "node:child_process";
+import { exec, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import * as readline from "node:readline";
 import * as vscode from "vscode";
+import { Test } from "mocha";
 import { AblParserHelper } from "../../parser/AblParserHelper";
 import { FileIdentifier } from "../../model/FileIdentifier";
 import { FormattingEngine } from "../../formatterFramework/FormattingEngine";
@@ -16,8 +17,13 @@ import Parser from "web-tree-sitter";
 import { enableFormatterDecorators } from "../../formatterFramework/enableFormatterDecorators";
 import { DebugManagerMock } from "./DebugManagerMock";
 import { EOL } from "../../model/EOL";
+import {
+    CompilationResults, getCompilationRegressions, getRCodeName, prepareCompilationSources,
+    prepareSportsSchema, runCompilation,
+} from "../compilation";
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 // Global path variables
 const extensionDevelopmentPath = path.resolve(__dirname, "../../../");
@@ -25,17 +31,11 @@ const adeSourceCodePath = path.resolve(
     __dirname,
     "../../../resources/ade-sourceCode"
 );
-const adeSourcePath = path.join(adeSourceCodePath, "src");
-const srcBeforePath = path.join(adeSourceCodePath, "src_before");
-const pbuildDirPath = path.join(adeSourceCodePath, "pbuild.dir");
-const pbuildPath = path.join(adeSourceCodePath, "src", "adebuild", "pbuild");
+let adeSourcePath: string;
+let srcBeforePath: string;
 const compilatedFilesPath = path.resolve(
     __dirname,
     "../../../resources/compilationTests/_compilatedFiles.txt"
-);
-const formattedCompFilesPath = path.resolve(
-    __dirname,
-    "../../../resources/ade-sourceCode/_formattedCompFiles.txt"
 );
 const testResultsDir = path.join(
     extensionDevelopmentPath,
@@ -49,11 +49,13 @@ const compilationTestsPath = path.join(
 const knownFailures: string[] = getFailedTestCases(compilationTestsPath);
 console.log(`📋 Loaded ${knownFailures.length} known compilation failures`);
 
-let expectedFiles: string[] = [];
+let beforeResults: CompilationResults;
+let afterResults: CompilationResults;
 let createdFiles: Set<string> = new Set();
 let testRunDir: string = "";
 
 suite("Compilation Tests", function () {
+    const compilationSuite = this;
     // Increase timeout for Docker operations
     this.timeout(3600000); // 60 minutes
 
@@ -65,31 +67,68 @@ suite("Compilation Tests", function () {
 
     suiteSetup(async () => {
         await checkDockerDesktopApp();
-        await copyDockerImg();
+        const image = await copyDockerImg();
         await cloneAdeSourceCode();
-        await copySrcBefor();
-        await formatAdeSrc();
-        await runPbuildDocker();
         testRunDir = await createResultsFolder();
-        await createFormattedCompFilesTxt();
-        await loadTestFiles();
+        const revision = await prepareCompilationSources(adeSourceCodePath, testRunDir);
+        srcBeforePath = path.join(testRunDir, "before", "src");
+        adeSourcePath = path.join(testRunDir, "after", "src");
+        const progressCfg = await findProgressCfg();
+        const sportsSchema = await prepareSportsSchema(progressCfg, testRunDir, compilationTestsPath);
+        await fs.promises.writeFile(
+            path.join(testRunDir, "environment.json"),
+            JSON.stringify({ adeRevision: revision, dockerImage: image }, null, 2)
+        );
+        const compile = (phase: "before" | "after") => runCompilation({
+            sourceDirectory: phase === "before" ? srcBeforePath : adeSourcePath,
+            bootstrapDirectory: srcBeforePath,
+            resultsDirectory: path.join(testRunDir, phase, "compilation"),
+            harnessDirectory: compilationTestsPath,
+            sportsSchema, progressCfg, image,
+        });
+        beforeResults = await compile("before");
+        const expectedFiles = [...beforeResults.outputs].sort();
+        const baseline = expectedFiles.join("\n") + "\n";
+        await Promise.all([
+            fs.promises.writeFile(compilatedFilesPath, baseline),
+            fs.promises.writeFile(path.join(testRunDir, "_compilatedFiles.txt"), baseline),
+        ]);
+        await fs.promises.writeFile(
+            path.join(testRunDir, "_originalFailures.json"),
+            JSON.stringify(Object.fromEntries(
+                [...beforeResults.units].filter(([, result]) => result.failed)
+            ), null, 2)
+        );
+        await formatAdeSrc();
+        afterResults = await compile("after");
+        createdFiles = afterResults.outputs;
+        await fs.promises.writeFile(
+            path.join(testRunDir, "_formattedCompFiles.txt"),
+            [...createdFiles].sort().join("\n")
+        );
+        console.log(`Generating ${expectedFiles.length} individual compilation tests`);
+        for (const expectedFile of expectedFiles) {
+            compilationSuite.addTest(new Test(`Compilation test: ${expectedFile}`, async () => {
+                await compilationTest(expectedFile, createdFiles);
+            }));
+        }
     });
 
-    // Load expected files to generate tests
-    const expectedFilesContent = fs.readFileSync(compilatedFilesPath, "utf-8");
-    const testFiles = expectedFilesContent
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0);
-
-    console.log(`Generating ${testFiles.length} individual compilation tests`);
-
-    // Generate individual test for each expected file
-    for (const expectedFile of testFiles) {
-        test(`Compilation test: ${expectedFile}`, async () => {
-            await compilationTest(expectedFile, createdFiles);
-        });
-    }
+    test("All original standalone compilations survive formatting", async () => {
+        const regressions = getCompilationRegressions(beforeResults, afterResults, knownFailures);
+        await fs.promises.writeFile(
+            path.join(testRunDir, "_sourceRegressions.json"),
+            JSON.stringify(Object.fromEntries(regressions.map(source =>
+                [source, afterResults.units.get(source)]
+            )), null, 2)
+        );
+        for (const source of regressions) {
+            await copySourceArtifacts(source);
+        }
+        assert.strictEqual(regressions.length, 0,
+            `${regressions.length} standalone compilation regressions; see _sourceRegressions.json:\n` +
+            regressions.join("\n"));
+    });
 });
 
 async function promptForProgressCfgPath(): Promise<string> {
@@ -214,7 +253,7 @@ async function checkDockerDesktopApp(): Promise<void> {
     }
 }
 
-async function copyDockerImg(): Promise<void> {
+async function copyDockerImg(): Promise<string> {
     const imageName = "devbfvio/openedge-compiler:latest";
 
     try {
@@ -234,139 +273,39 @@ async function copyDockerImg(): Promise<void> {
             throw pullError;
         }
     }
+    const { stdout } = await execFileAsync("docker", ["image", "inspect", imageName, "--format", "{{.Id}}"]);
+    return stdout.trim();
 }
 
 async function cloneAdeSourceCode(): Promise<void> {
     console.log("Checking for ADE-Sourcecode repository...");
 
     if (fs.existsSync(adeSourceCodePath)) {
-        console.log("Removing existing ADE-Sourcecode directory...");
-        fs.rmSync(adeSourceCodePath, { recursive: true, force: true });
+        if (!fs.existsSync(path.join(adeSourceCodePath, ".git"))) {
+            throw new Error(`Not an ADE Git checkout: ${adeSourceCodePath}`);
+        }
+        console.log("Using existing ADE checkout HEAD without modifying its working tree.");
+        return;
     }
 
     console.log("Cloning ADE-Sourcecode repository...");
 
     try {
-        const cloneCommand = `git clone https://github.com/GytRag/ADE-Sourcecode "${adeSourceCodePath}"`;
-        const { stdout, stderr } = await execAsync(cloneCommand);
-
-        if (stdout && stderr && !stderr.includes("Cloning into")) {
-            throw new Error(`Git clone failed: ${stderr}`);
-        }
+        await execFileAsync("git", ["clone", "https://github.com/GytRag/ADE-Sourcecode", adeSourceCodePath]);
 
         console.log("✓ ADE-Sourcecode repository cloned successfully");
 
-        // Convert pbuild line endings to LF after clone
-        const pbuildScriptPath = path.join(adeSourceCodePath, "src", "adebuild", "pbuild");
-        if (fs.existsSync(pbuildScriptPath)) {
-            let content = fs.readFileSync(pbuildScriptPath, "utf8");
-            // Replace CRLF and CR with LF
-            content = content.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-            fs.writeFileSync(pbuildScriptPath, content, "utf8");
-            console.log("✓ Converted pbuild line endings to LF");
-        } else {
-            console.warn("⚠ pbuild script not found after clone for line ending fix");
-        }
     } catch (error) {
         console.error("Failed to clone ADE-Sourcecode repository:", error);
         throw error;
     }
 }
 
-async function runPbuildDocker(): Promise<void> {
-    // Check if container exists and remove it
-    try {
-        console.log("Checking for existing openedge-compiler container...");
-        await execAsync("docker container inspect openedge-compiler");
-        console.log("Removing existing openedge-compiler container...");
-        await execAsync("docker rm -f openedge-compiler");
-        console.log("✓ Existing container removed successfully");
-    } catch (error) {
-        // Container doesn't exist, which is fine
-        console.log("No existing container found, proceeding...");
-        console.log(error);
-    }
-
-    console.log(`Project root: ${extensionDevelopmentPath}`);
-    console.log(`ADE source directory: ${adeSourceCodePath}`);
-
-    // Find progress.cfg file automatically
-    const progressCfgPath = await findProgressCfg();
-
-    // Comment out the $RMDIR "$WORK" line in pbuild to preserve working directory
-    try {
-        console.log("Modifying pbuild script to preserve working directory...");
-        let pbuildContent = fs.readFileSync(pbuildPath, "utf-8");
-
-        // Comment out the last $RMDIR "$WORK" line (the final cleanup at end of script)
-        pbuildContent = pbuildContent.replace(
-            /(# Remove pbuild working directory\s+)(\$RMDIR "\$WORK")/,
-            "$1# $2  # Commented out to preserve working directory"
-        );
-
-        fs.writeFileSync(pbuildPath, pbuildContent, "utf-8");
-        console.log("✓ pbuild script modified to preserve working directory");
-    } catch (error) {
-        console.warn("Failed to modify pbuild script:", error);
-        // Continue anyway - this is not critical for the build
-    }
-
-    // Docker command arguments
-    const dockerCommand = "docker";
-    const dockerArgs = [
-        "run",
-        "--name",
-        "openedge-compiler",
-        "-v",
-        `${adeSourceCodePath}:/app/src`,
-        "-v",
-        `${progressCfgPath}:/usr/dlc/progress.cfg`,
-        "devbfvio/openedge-compiler:latest",
-        "bash",
-        "-c",
-        'export POSSE=/app/src && export PATH="$PATH:$POSSE/src/adebuild" && pbuild',
-    ];
-
-    console.log(`Running Docker: ${dockerCommand} ${dockerArgs.join(" ")}`);
-
-    return new Promise((resolve, reject) => {
-        const proc = spawn(dockerCommand, dockerArgs, {
-            stdio: ["ignore", "pipe", "pipe"],
-        });
-
-        // Print real-time stdout and stderr
-        proc.stdout.setEncoding("utf8");
-        proc.stderr.setEncoding("utf8");
-
-        proc.stdout.on("data", (data: string) => {
-            process.stdout.write(data);
-        });
-
-        proc.stderr.on("data", (data: string) => {
-            process.stderr.write(data);
-        });
-
-        proc.on("close", (code) => {
-            if (code === 0) {
-                console.log("✓ Docker build process exited successfully.");
-                resolve();
-            } else {
-                reject(new Error(`Docker build exited with code ${code}`));
-            }
-        });
-
-        proc.on("error", (err) => {
-            reject(err);
-        });
-    });
-}
-
 async function formatAdeSrc(): Promise<void> {
     console.log("Formatting ADE source code files...");
 
     if (!fs.existsSync(adeSourcePath)) {
-        console.log("⚠ ADE source directory not found, skipping formatting");
-        return;
+        throw new Error(`ADE source directory not found: ${adeSourcePath}`);
     }
 
     try {
@@ -441,6 +380,7 @@ async function formatAdeSrc(): Promise<void> {
                         `Failed to format ${relativePath}: ${errorMessage}`
                     );
                     filesSkipped++;
+                    throw error;
                 }
             }
         };
@@ -468,6 +408,7 @@ async function formatAdeSrc(): Promise<void> {
                 console.error(
                     `Error processing directory ${dirPath}: ${error}`
                 );
+                throw error;
             }
         };
 
@@ -478,73 +419,6 @@ async function formatAdeSrc(): Promise<void> {
         );
     } catch (error) {
         console.error("Failed to format ADE source files:", error);
-        throw error;
-    }
-}
-
-async function collectRFilesFromPath(
-    currentDir: string,
-    results: string[],
-    baseDir: string = currentDir
-): Promise<void> {
-    try {
-        const list = await fs.promises.readdir(currentDir);
-
-        for (const file of list) {
-            const fullPath = path.join(currentDir, file);
-            const relPath = path.relative(baseDir, fullPath);
-
-            try {
-                const stat = await fs.promises.stat(fullPath);
-
-                if (stat.isDirectory()) {
-                    await collectRFilesFromPath(fullPath, results, baseDir);
-                } else if (stat.isFile()) {
-                    // Only process files ending with '.r'
-                    if (file.endsWith(".r")) {
-                        // Normalize path separators to underscore
-                        const normalized = relPath
-                            .replaceAll("\\", "_")
-                            .replaceAll("/", "_");
-                        results.push(normalized);
-                    }
-                }
-            } catch (statError) {
-                console.warn(`Could not stat file ${fullPath}: ${statError}`);
-            }
-        }
-    } catch (error) {
-        console.warn(`Could not read directory ${currentDir}: ${error}`);
-    }
-}
-
-async function createFormattedCompFilesTxt(): Promise<void> {
-    const startDir = pbuildDirPath;
-    const outputFile = formattedCompFilesPath;
-
-    let results: string[] = [];
-
-    try {
-        // Check if source directory exists
-        if (!fs.existsSync(startDir)) {
-            console.warn(`Source directory does not exist: ${startDir}`);
-            return;
-        }
-
-        // Ensure output directory exists
-        const outputDir = path.dirname(outputFile);
-        if (!fs.existsSync(outputDir)) {
-            await fs.promises.mkdir(outputDir, { recursive: true });
-        }
-
-        // Start collecting .r files
-        await collectRFilesFromPath(startDir, results);
-
-        // Write to file asynchronously
-        await fs.promises.writeFile(outputFile, results.join("\n"), "utf-8");
-        console.log(`✓ Wrote ${results.length} .r file names to ${outputFile}`);
-    } catch (error) {
-        console.error(`Failed to create temp file: ${error}`);
         throw error;
     }
 }
@@ -562,170 +436,25 @@ async function createResultsFolder(): Promise<string> {
         })
         .replaceAll(/[/\s:]/g, "_");
 
-    const testRunDir = path.join(testResultsDir, testRunTimestamp);
-
-    fs.mkdirSync(testRunDir, { recursive: true });
-    return testRunDir;
-}
-
-async function loadTestFiles(): Promise<void> {
-    // Load expected files after setup is complete
-    if (!fs.existsSync(compilatedFilesPath)) {
-        throw new Error("_compilatedFiles.txt should exist");
-    }
-
-    const expectedFilesContent = fs.readFileSync(compilatedFilesPath, "utf-8");
-    expectedFiles = expectedFilesContent
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0);
-
-    console.log(
-        `Found ${expectedFiles.length} expected files in _compilatedFiles.txt`
-    );
-
-    // Load created temp files after setup is complete
-
-    if (!fs.existsSync(formattedCompFilesPath)) {
-        throw new Error(
-            `Created temp file should exist at ${formattedCompFilesPath}`
-        );
-    }
-
-    const createdFilesContent = fs.readFileSync(
-        formattedCompFilesPath,
-        "utf-8"
-    );
-    createdFiles = new Set(
-        createdFilesContent
-            .split("\n")
-            .map((line) => line.trim())
-            .filter((line) => line.length > 0)
-    );
-
-    console.log(`Found ${createdFiles.size} files in created temp file`);
-}
-
-async function copySrcBefor(): Promise<void> {
-    console.log("Creating backup copy of ADE source files...");
-
-    if (!fs.existsSync(adeSourcePath)) {
-        console.log("⚠ ADE source directory not found, skipping backup");
-        return;
-    }
-
-    try {
-        // Remove existing backup if it exists
-        if (fs.existsSync(srcBeforePath)) {
-            console.log("Removing existing src_before backup...");
-            fs.rmSync(srcBeforePath, { recursive: true, force: true });
-        }
-
-        // Use fs.cp for recursive copy (Node.js 16.7.0+)
-        await fs.promises.cp(adeSourcePath, srcBeforePath, {
-            recursive: true,
-            preserveTimestamps: true,
-        });
-
-        console.log("✓ Successfully created backup of ADE source files");
-    } catch (error) {
-        console.error("Failed to create backup of ADE source files:", error);
-        throw error;
-    }
+    await fs.promises.mkdir(testResultsDir, { recursive: true });
+    return fs.promises.mkdtemp(path.join(testResultsDir, testRunTimestamp + "_"));
 }
 
 async function copyFailedFiles(failedRFile: string): Promise<void> {
-    try {
-        // Convert .r file path back to original source path
-        const baseFileName = failedRFile.replace(/\.r$/, "");
-        const processedParts = processDoubleUnderscores(baseFileName);
-        const baseSourcePath = processedParts.join(path.sep);
-        const normalizedName = processedParts.join("_");
-
-        console.log(`📋 Copying failed file artifacts for: ${failedRFile}`);
-
-        const extensions = [".p", ".w", ".i", ".cls"];
-        const found = await tryCopyExtensions(
-            extensions,
-            baseSourcePath,
-            normalizedName
-        );
-
-        if (!found) {
-            console.warn(
-                `   ⚠ Could not find source files for: ${failedRFile}`
-            );
-            console.warn(`   ⚠ Tried extensions: ${extensions.join(", ")}`);
-            console.warn(`   ⚠ Base path: ${baseSourcePath}`);
+    for (const source of beforeResults.units.keys()) {
+        if (getRCodeName(source) === failedRFile) {
+            await copySourceArtifacts(source);
         }
-    } catch (error) {
-        console.error(`Failed to copy artifacts for ${failedRFile}:`, error);
     }
 }
 
-function processDoubleUnderscores(baseFileName: string): string[] {
-    // Handles double underscores as single underscores in the filename
-    const parts: string[] = [];
-    let buffer = "";
-    for (let i = 0; i < baseFileName.length; i++) {
-        if (baseFileName[i] === "_") {
-            if (baseFileName[i + 1] === "_") {
-                buffer += "_";
-            } else if (buffer.length > 0) {
-                parts.push(buffer);
-                buffer = "";
-            }
-        } else {
-            buffer += baseFileName[i];
-        }
-    }
-    if (buffer.length > 0) {
-        parts.push(buffer);
-    }
-    return parts;
-}
-
-async function tryCopyExtensions(
-    extensions: string[],
-    baseSourcePath: string,
-    normalizedName: string
-): Promise<boolean> {
-    for (const ext of extensions) {
-        const afterFilePath = path.join(adeSourcePath, baseSourcePath + ext);
-        const beforeFilePath = path.join(srcBeforePath, baseSourcePath + ext);
-
-        const afterExists = fs.existsSync(afterFilePath);
-        const beforeExists = fs.existsSync(beforeFilePath);
-
-        if (afterExists || beforeExists) {
-            console.log(`   🔍 Found files with extension: ${ext}`);
-
-            if (afterExists) {
-                const afterDestPath = path.join(
-                    testRunDir,
-                    `${normalizedName}_after${ext}`
-                );
-                await fs.promises.copyFile(afterFilePath, afterDestPath);
-                console.log(`   ✓ Copied after: ${afterDestPath}`);
-            } else {
-                console.warn(`   ⚠ After file not found: ${afterFilePath}`);
-            }
-
-            if (beforeExists) {
-                const beforeDestPath = path.join(
-                    testRunDir,
-                    `${normalizedName}_before${ext}`
-                );
-                await fs.promises.copyFile(beforeFilePath, beforeDestPath);
-                console.log(`   ✓ Copied before: ${beforeDestPath}`);
-            } else {
-                console.warn(`   ⚠ Before file not found: ${beforeFilePath}`);
-            }
-
-            return true;
-        }
-    }
-    return false;
+async function copySourceArtifacts(source: string): Promise<void> {
+    const destination = path.join(testRunDir, "regressions", source);
+    await fs.promises.mkdir(path.dirname(destination), { recursive: true });
+    await Promise.all([
+        fs.promises.copyFile(path.join(srcBeforePath, source), destination + ".before"),
+        fs.promises.copyFile(path.join(adeSourcePath, source), destination + ".after"),
+    ]);
 }
 
 function getFailedTestCases(filePath: string): string[] {
@@ -741,6 +470,7 @@ function getFailedTestCases(filePath: string): string[] {
     const data = fs.readFileSync(failedFilePath, "utf8");
     const failures = data
         .split("\n")
+        .map(line => line.trim())
         .filter((line) => line.trim() !== "" && !line.trim().startsWith("//"));
 
     console.log("Known failures list has ", failures.length, "cases");
