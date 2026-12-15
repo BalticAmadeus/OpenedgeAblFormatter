@@ -21,6 +21,12 @@ export interface CompilationResults {
     outputs: Set<string>;
 }
 
+export function compareOutputNames(a: string, b: string): number {
+    const lowerA = a.toLowerCase();
+    const lowerB = b.toLowerCase();
+    return lowerA < lowerB ? -1 : lowerA > lowerB ? 1 : a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function getCompilationRegressions(
     before: CompilationResults,
     after: CompilationResults,

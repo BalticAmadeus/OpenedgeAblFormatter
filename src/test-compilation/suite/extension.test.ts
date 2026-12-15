@@ -18,7 +18,7 @@ import { enableFormatterDecorators } from "../../formatterFramework/enableFormat
 import { DebugManagerMock } from "./DebugManagerMock";
 import { EOL } from "../../model/EOL";
 import {
-    CompilationResults, getCompilationRegressions, getRCodeName, prepareCompilationSources,
+    CompilationResults, compareOutputNames, getCompilationRegressions, getRCodeName, prepareCompilationSources,
     prepareSportsSchema, runCompilation,
 } from "../compilation";
 
@@ -87,7 +87,7 @@ suite("Compilation Tests", function () {
             sportsSchema, progressCfg, image,
         });
         beforeResults = await compile("before");
-        const expectedFiles = [...beforeResults.outputs].sort();
+        const expectedFiles = [...beforeResults.outputs].sort(compareOutputNames);
         const baseline = expectedFiles.join("\n") + "\n";
         await Promise.all([
             fs.promises.writeFile(compilatedFilesPath, baseline),
@@ -104,7 +104,7 @@ suite("Compilation Tests", function () {
         createdFiles = afterResults.outputs;
         await fs.promises.writeFile(
             path.join(testRunDir, "_formattedCompFiles.txt"),
-            [...createdFiles].sort().join("\n")
+            [...createdFiles].sort(compareOutputNames).join("\n")
         );
         console.log(`Generating ${expectedFiles.length} individual compilation tests`);
         for (const expectedFile of expectedFiles) {

@@ -100,8 +100,8 @@ Compiler diagnostics, actual output lists and environment metadata are retained
 in the run directory.
 
 After a complete original-source compilation, the suite automatically refreshes
-the tracked `resources/compilationTests/_compilatedFiles.txt` with the sorted
-original output names, even if formatting later fails. Individual output checks
+the tracked `resources/compilationTests/_compilatedFiles.txt` with the
+case-insensitively sorted original output names, even if formatting later fails. Individual output checks
 use that refreshed baseline in the same run; formatted results never update it.
 An additional test compares every standalone source that compiled before
 formatting, so include-only compilation artifacts cannot hide a standalone source

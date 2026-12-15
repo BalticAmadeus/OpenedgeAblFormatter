@@ -1,9 +1,15 @@
 import * as assert from "node:assert";
 import {
-    getCompilationRegressions, getRCodeName, parseCompilationResults,
+    compareOutputNames, getCompilationRegressions, getRCodeName, parseCompilationResults,
 } from "../compilation";
 
 suite("Compilation harness", () => {
+    test("sorts output names case-insensitively with a deterministic tie-breaker", () => {
+        const names = ["OpenEdge_B.r", "z.r", "openedge_a.r", "A.r", "a.r", "OpenEdge_A.r"];
+        assert.deepStrictEqual(names.sort(compareOutputNames),
+            ["A.r", "a.r", "OpenEdge_A.r", "openedge_a.r", "OpenEdge_B.r", "z.r"]);
+    });
+
     test("retains compiler failures and all messages even when r-code exists", () => {
         const results = parseCompilationResults(
             "VERSION\t12.8\nRESULT\tadm2/containr.p\tyes\t2\n" +
