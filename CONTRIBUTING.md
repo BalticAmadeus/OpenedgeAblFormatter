@@ -77,6 +77,38 @@ All test suites are automatically run when you create a pull request (PR). To ru
 
 ![Running Tests](./resources/tests_run.png)
 
+### Compilation tests
+
+Run `npm run test-compilation` with Docker Desktop running and a licensed
+OpenEdge installation. The existing `progress.cfg` discovery is used. Set `DLC`
+if the installation is elsewhere, or set `ABL_COMPILATION_SPORTS_SCHEMA` to a
+previously exported sports sample `.df` when no local OpenEdge tools are available.
+The sample is exported from a private database copy; no installed database is changed.
+
+The suite reuses the ADE checkout's committed `HEAD` without modifying its working
+tree. Update that checkout explicitly when testing a different ADE revision.
+Original and formatted sources are separate copies under
+`resources/testResults/compilationTests/<run>/before` and `after`.
+Build logic lives in this repository's `resources/compilationTests`; ADE's
+`pbuild` is neither executed nor patched. Schema loading and DataServer setup use
+the pristine source copy, even while compiling formatted programs.
+
+Both copies compile with the same Docker image, namespace search paths, compiler
+flags and fresh schemas (including sports, auditing and partitioning). Missing
+setup prerequisites fail the run rather than silently reducing coverage.
+Compiler diagnostics, actual output lists and environment metadata are retained
+in the run directory.
+
+After a complete original-source compilation, the suite automatically refreshes
+the tracked `resources/compilationTests/_compilatedFiles.txt` with the
+case-insensitively sorted original output names, even if formatting later fails. Individual output checks
+use that refreshed baseline in the same run; formatted results never update it.
+An additional test compares every standalone source that compiled before
+formatting, so include-only compilation artifacts cannot hide a standalone source
+failure. Existing `_failures.txt` exceptions remain in effect. New regressions and
+original-source failures are saved in `_sourceRegressions.json` and
+`_originalFailures.json`.
+
 ## Additional notes regarding development
 
 1. For information on debugging and formatter configuration, see the [README.md](README.md) in this repository.
