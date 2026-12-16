@@ -100,6 +100,7 @@ export class FindFormatter extends AFormatter implements IFormatter {
                     fullText.eolDelimiter
                 );
                 break;
+            // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
             case SyntaxNodeType.Error:
                 newString = FormatterHelper.getCurrentText(node, fullText);
                 break;
@@ -125,13 +126,22 @@ export class FindFormatter extends AFormatter implements IFormatter {
         node.children.forEach((child) => {
             switch (child.type) {
                 case SyntaxNodeType.WhereKeyword:
-                    resultString = resultString.concat(
-                        " ",
-                        FormatterHelper.getCurrentText(child, fullText).trim(),
-                        fullText.eolDelimiter,
-                        " ".repeat(Math.max(0, alignColumn))
-                    );
+                    if (this.settings.whereLocation() === "New") {
+                        resultString = resultString.concat(
+                            fullText.eolDelimiter,
+                            " ".repeat(Math.max(0, alignColumn)),
+                            FormatterHelper.getCurrentText(child, fullText).trim()
+                        );
+                    } else {
+                        resultString = resultString.concat(
+                            " ",
+                            FormatterHelper.getCurrentText(child, fullText).trim(),
+                            fullText.eolDelimiter,
+                            " ".repeat(Math.max(0, alignColumn))
+                        );
+                    }
                     break;
+                // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
                 case SyntaxNodeType.Error:
                     resultString = resultString.concat(
                         FormatterHelper.getCurrentText(node, fullText)
