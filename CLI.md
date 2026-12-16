@@ -265,6 +265,14 @@ passed both minification modes. Each rejected file is reported on stderr and
 causes exit code `1`; an empty directory or invalid arguments also exit `1`.
 An empty verified corpus has `N/A` token reductions, not claimed savings.
 
+### AI compact-code round trip
+
+An AI can write ABL in compact form to save output tokens, and the formatter
+restores the layout. `npm run benchmark-ai-roundtrip` measures this on real code
+(default corpus: `resources/ade`) and verifies every round trip;
+`npm run record-ai-samples` records real model output (billed) as test fixtures.
+Results and limits: [AI_COMPACT_TOKEN_SAVINGS.md](AI_COMPACT_TOKEN_SAVINGS.md).
+
 ### Synchronous API after initialization
 
 After `npm run compile`, Node callers can use:

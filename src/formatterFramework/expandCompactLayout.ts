@@ -34,6 +34,13 @@ export function expandCompactLayout(
         if (whitespaceStart === 0 || /[\r\n]/.test(source[whitespaceStart - 1])) {
             return;
         }
+        // ABL ends a statement only at a period followed by whitespace. Where the
+        // source has none, the CST boundary is a misparse (the grammar splits
+        // `RELEASE db.Table.` into two statements), and a line break here would
+        // change the program. Leaving it on one line is always safe.
+        if (whitespaceStart === start) {
+            return;
+        }
         edits.set(whitespaceStart, { end: start, indentation: depth * tabSize });
     };
     const visit = (node: SyntaxNode, depth: number) => {

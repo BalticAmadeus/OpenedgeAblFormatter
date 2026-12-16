@@ -134,6 +134,10 @@ suite("AST-safe ABL minification", () => {
             expand("DO:\r\n  a = 1. b = 2.\r\nEND."),
             "DO:\r\n  a = 1.\r\n  b = 2.\r\nEND."
         );
+        // The grammar splits `RELEASE db.Table.` at the inner period; with no
+        // whitespace there, inserting a line break would break valid code.
+        assert.equal(expand("RELEASE DICTDB.File."), "RELEASE DICTDB.File.");
+        assert.equal(expand("DO:\r\n  RELEASE DICTDB._File.\r\nEND."), "DO:\r\n  RELEASE DICTDB._File.\r\nEND.");
         // Multi-line blocks keep the colon/END layout owned by the block formatter.
         assert.equal(expand("DO: a = 1.\r\n  b = 2. END."), "DO: a = 1.\r\n  b = 2. END.");
         const tree = parser.parse(source);

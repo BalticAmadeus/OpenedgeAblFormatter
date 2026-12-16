@@ -4,6 +4,14 @@ All notable changes to the "OpenEdge ABL Formatter" extension will be documented
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## Unreleased
+
+- Added call ARGUMENTS formatting: spacing around the commas between arguments (`argumentsFormatting`, `argumentsFormattingAddSpaceAfterComma`). Fixes the known `CAST(a,   B)` and method-call argument spacing cases
+- Fixed CLI: an in-file `formatterSettingsOverride` was ignored whenever `--config` was given
+- Fixed ARRAY ACCESS formatting adding one more space before an array access on every run (`STRING( a[1])`, `INPUT  a[1]`), which made formatting non-idempotent
+- Fixed compact-code expansion splitting `RELEASE db.Table.` into two lines (the parser misreads the inner period); no line break is inserted where the source has no whitespace
+- Added AI compact-code round-trip tests, a recorder for real model output (`npm run record-ai-samples`) and a production token benchmark (`npm run benchmark-ai-roundtrip`); see [AI_COMPACT_TOKEN_SAVINGS.md](AI_COMPACT_TOKEN_SAVINGS.md)
+
 ## 0.5.5 (2026-07-23)
 
 - Added **Format Selection** command — thanks for the contribution @simondrum! 🎉

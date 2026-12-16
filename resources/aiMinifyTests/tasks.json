@@ -1,0 +1,22 @@
+[
+  {
+    "id": "customer-balance-report",
+    "extension": "p",
+    "prompt": "Write an ABL procedure that loops over all Customer records with NO-LOCK whose Balance is greater than 1000, displays each customer's Name and Balance, and at the end shows a message with how many customers matched and their total balance. Use NO-UNDO variables."
+  },
+  {
+    "id": "order-total-function",
+    "extension": "p",
+    "prompt": "Write an ABL function GetOrderTotal that takes an order number (INTEGER), sums Qty * Price over the OrderLine records of that order, applies a 10% discount when the total exceeds 5000, and returns the result as DECIMAL. Then call it for order 42 and show the result in a MESSAGE."
+  },
+  {
+    "id": "counter-class",
+    "extension": "cls",
+    "prompt": "Write an ABL class Counter with a private INTEGER property Count (public GET, private SET), a constructor that starts it at 0, a method Increment that adds a step passed as parameter and returns the new value, and a method Reset. Increment must throw an AppError when the step is negative."
+  },
+  {
+    "id": "status-case-loop",
+    "extension": "p",
+    "prompt": "Write an ABL procedure that iterates i from 1 to 5 with a DO loop, and for each value uses a CASE statement to assign a status character variable: 1 is \"new\", 2 or 3 is \"open\", 4 is \"closed\", anything else is \"unknown\". Display i and the status on each iteration."
+  }
+]

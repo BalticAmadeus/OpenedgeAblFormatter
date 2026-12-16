@@ -173,10 +173,13 @@ suite("CLI Regression", function () {
     test("--config actually changes formatting output, not just the default settings", () => {
         const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-config-"));
         const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        // No in-file override here: an override comment rightly beats --config.
+        const inputPath = path.join(tempDir, "input.p");
+        fs.writeFileSync(inputPath, "ASSIGN number1 = 2\n       number2 = 3333.\n", "utf8");
 
         const defaultResult = spawnSync(process.execPath, [
             cliPath,
-            path.join(fixtureDir, "input.p"),
+            inputPath,
             "--config",
             settingsPath,
         ], {
@@ -193,7 +196,7 @@ suite("CLI Regression", function () {
 
         const customResult = spawnSync(process.execPath, [
             cliPath,
-            path.join(fixtureDir, "input.p"),
+            inputPath,
             "--config",
             customSettingsPath,
         ], {
@@ -207,6 +210,33 @@ suite("CLI Regression", function () {
             normalize(defaultResult.stdout),
             normalize(customResult.stdout)
         );
+    });
+
+    test("an in-file formatterSettingsOverride beats --config, as in the extension", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-override-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const inputPath = path.join(tempDir, "input.p");
+        // The config file uses bare keys; the override uses prefixed ones.
+        fs.writeFileSync(inputPath, [
+            "/* formatterSettingsOverride */",
+            '/*  { "AblFormatter.arrayAccessFormattingAddSpaceAfterComma": "No"} */',
+            "",
+            "VAR INT[] a = [1, 2, 3].",
+            "",
+        ].join("\n"), "utf8");
+
+        const result = spawnSync(process.execPath, [
+            cliPath,
+            inputPath,
+            "--config",
+            settingsPath,
+        ], {
+            encoding: "utf8",
+            env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.match(result.stdout, /\[1,2,3\]/);
     });
 
     test("--config before the filename formats the file, not the config", () => {

@@ -1,0 +1,6 @@
+{
+  "source": "seed: written by hand to illustrate a rule break; not an API recording.",
+  "extension": "p",
+  "status": "invalid",
+  "note": "Deliberate rule break (period glued to next statement), the most likely compact-mode mistake."
+}

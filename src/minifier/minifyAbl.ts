@@ -102,6 +102,34 @@ function assertEquivalent(original: SyntaxNode, minified: SyntaxNode): void {
     }
 }
 
+const opaqueNodeTypes = new Set(["comment", "string_literal", "preprocessor_directive", "include"]);
+
+/**
+ * ABL ends a statement only at a period followed by whitespace, but the
+ * grammar also accepts `x = 1.MESSAGE x.`, so a parse check cannot catch it.
+ * Reports every statement period glued to the next token (1-based positions).
+ */
+export function findGluedStatementPeriods(source: string): { line: number; column: number }[] {
+    const tree = requireParser().parse(source);
+    const found = new Map<number, { line: number; column: number }>();
+    const visit = (node: SyntaxNode) => {
+        if (opaqueNodeTypes.has(node.type) || node.childCount === 0) {
+            return; // leaves include the `.` inside qualified names like Customer.Name
+        }
+        const next = source[node.endIndex];
+        if (node.text.endsWith(".") && next !== undefined && !/\s/.test(next) && !found.has(node.endIndex)) {
+            found.set(node.endIndex, { line: node.endPosition.row + 1, column: node.endPosition.column });
+        }
+        node.children.forEach(visit);
+    };
+    try {
+        visit(tree.rootNode);
+    } finally {
+        tree.delete();
+    }
+    return [...found.values()].sort((a, b) => a.line - b.line || a.column - b.column);
+}
+
 function requireParser(): Parser {
     if (!parser) {
         throw new Error("Call and await initializeAblMinifier() before minifyAbl().");

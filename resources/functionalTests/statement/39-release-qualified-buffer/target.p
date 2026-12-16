@@ -1,0 +1,4 @@
+DO:
+    RELEASE DICTDB._File.
+END.
+RELEASE DICTDB.File.

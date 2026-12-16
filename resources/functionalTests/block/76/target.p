@@ -5,7 +5,7 @@ IF x NE 0 AND
 END. /* if num-entries < down */
 ELSE IF lScrollRemote THEN DO:
  
-    cRowVis = DYNAMIC-FUNCTION("rowVisible":U,cRowids,hRowObj).
+    cRowVis = DYNAMIC-FUNCTION("rowVisible":U, cRowids, hRowObj).
     CASE cRowVis:
         WHEN "FIRST":U THEN DO:
             FIND FIRST ttObjectNames WHERE

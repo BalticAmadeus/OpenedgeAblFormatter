@@ -8,7 +8,7 @@ class myRequest implements IWebRequest:
             return web-context:get-cgi-value("ENV", "SERVER_PROTOCOL").
         end get.
         set(cProp as char):
-            undo, throw new AppError(GetReadOnlyMessage(),?).
+            undo, throw new AppError(GetReadOnlyMessage(), ?).
         end set.
     
     define public property ContentType as character no-undo
@@ -16,7 +16,7 @@ class myRequest implements IWebRequest:
             return web-context:get-cgi-value("ENV", "CONTENT_TYPE").
         end get.
         set(cProp as char):
-            undo, throw new AppError(GetReadOnlyMessage(),?).
+            undo, throw new AppError(GetReadOnlyMessage(), ?).
         end set.
     
 end class.

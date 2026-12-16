@@ -31,6 +31,8 @@
   "AblFormatter.functionParameterFormattingAlignParameterTypes": "Yes",
   "AblFormatter.arrayAccessFormatting": true,
   "AblFormatter.arrayAccessFormattingAddSpaceAfterComma": "Yes",
+  "AblFormatter.argumentsFormatting": true,
+  "AblFormatter.argumentsFormattingAddSpaceAfterComma": "Yes",
   "AblFormatter.expressionFormatting": true,
   "AblFormatter.expressionFormattingLogicalLocation": "New",
   "AblFormatter.statementFormatting": true

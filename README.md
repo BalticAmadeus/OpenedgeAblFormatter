@@ -100,6 +100,8 @@ We implemented extensive settings configuration to allow users to easily tailor 
 | function parameter formatting align parameter types | string  | Yes         | Yes, No                | Align parameter types                                                                   |
 | array access formatting                             | boolean | true        | true,false             | Enable ARRAY ACCESS formatting                                                          |
 | array access formatting add space after comma       | string  | Yes         | Yes, No                | Add space after comma                                                                   |
+| arguments formatting                                | boolean | true        | true,false             | Enable call ARGUMENTS formatting (spacing around commas between arguments)              |
+| arguments formatting add space after comma          | string  | Yes         | Yes, No                | Add space after the comma between call arguments                                        |
 | expression formatting                               | boolean | true        | true,false             | Enable EXPRESSION formatting                                                            |
 | expression formatting logical location              | string  | New         | New, Same              | Should logical operators be on a new line or the same line as the expression            |
 | statement formatting                                | boolean | true        | true,false             | Enable STATEMENT formatting                                                             |

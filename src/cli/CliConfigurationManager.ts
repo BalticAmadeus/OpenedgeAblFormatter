@@ -26,7 +26,7 @@ export class CliConfigurationManager implements IConfigurationManager {
                 try {
                     const configContent = fs.readFileSync(configFilePath, "utf-8");
                     const fileSettings = JSON.parse(configContent);
-                    this.settings = { ...this.settings, ...fileSettings };
+                    this.merge(fileSettings);
                 } catch (error) {
                     console.warn(`Warning: Could not parse config file: ${error}`);
                 }
@@ -35,7 +35,20 @@ export class CliConfigurationManager implements IConfigurationManager {
 
         // Apply command-line overrides
         if (overrides) {
-            this.settings = { ...this.settings, ...overrides };
+            this.merge(overrides);
+        }
+    }
+
+    /**
+     * Config files may use bare keys ("arrayAccessFormatting") while file-level
+     * overrides use prefixed ones ("AblFormatter.arrayAccessFormatting").
+     * Store one canonical (prefixed) form so the later source always wins;
+     * otherwise a bare key from --config shadowed every in-file override.
+     */
+    private merge(settings: Record<string, any>): void {
+        for (const [key, value] of Object.entries(settings)) {
+            const canonical = key.includes(".") ? key : `AblFormatter.${key}`;
+            this.settings[canonical] = value;
         }
     }
 
@@ -74,6 +87,8 @@ export class CliConfigurationManager implements IConfigurationManager {
             "AblFormatter.functionParameterFormattingAlignParameterTypes": "Yes",
             "AblFormatter.arrayAccessFormatting": true,
             "AblFormatter.arrayAccessFormattingAddSpaceAfterComma": "Yes",
+            "AblFormatter.argumentsFormatting": true,
+            "AblFormatter.argumentsFormattingAddSpaceAfterComma": "Yes",
             "AblFormatter.expressionFormatting": true,
             "AblFormatter.expressionFormattingLogicalLocation": "New",
             "AblFormatter.statementFormatting": true,
@@ -105,7 +120,7 @@ export class CliConfigurationManager implements IConfigurationManager {
     }
 
     public setOverridingSettings(settings: any): void {
-        this.settings = { ...this.settings, ...settings };
+        this.merge(settings);
     }
 
     public getAll(): Record<string, any> {

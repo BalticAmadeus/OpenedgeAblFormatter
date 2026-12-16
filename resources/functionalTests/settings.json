@@ -29,6 +29,8 @@
     "functionParameterFormattingAlignParameterTypes": "Yes",
     "arrayAccessFormatting": true,
     "arrayAccessFormattingAddSpaceAfterComma": "Yes",
+    "argumentsFormatting": true,
+    "argumentsFormattingAddSpaceAfterComma": "Yes",
     "expressionFormatting": true,
     "expressionFormattingLogicalLocation": "New",
     "statementFormatting": true,

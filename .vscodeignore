@@ -21,3 +21,10 @@ resources/testResults/**
 resources/compilationTests/**
 resources/ade-sourceCode/**
 resources/cliExamples/**
+resources/minifierTests/**
+resources/aiMinifyTests/**
+AI_COMPACT_TOKEN_SAVINGS.md
+out/aiMinify/**
+out/test-minifier/**
+out/cli/recordAiSamples.js
+out/cli/benchmarkAiRoundTrip.js

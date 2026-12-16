@@ -18,6 +18,7 @@ import { ArrayAccessFormatter } from "../formatters/arrayAccess/ArrayAccessForma
 import { StatementFormatter } from "../formatters/statement/StatementFormatter";
 import { VariableAssignmentFormatter } from "../formatters/variableAssignment/VariableAssignmentFormatter";
 import { FormFormatter } from "../formatters/form/FormFormatter";
+import { ArgumentsFormatter } from "../formatters/arguments/ArgumentsFormatter";
 
 // needed just for enabling decorators. Decorators does not work if there is no usage of a class in the reachable code
 export function enableFormatterDecorators(): void {
@@ -41,4 +42,5 @@ export function enableFormatterDecorators(): void {
     StatementFormatter;
     VariableAssignmentFormatter;
     FormFormatter;
+    ArgumentsFormatter;
 }

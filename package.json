@@ -435,6 +435,24 @@
           "category": "Array Access",
           "description": "Add space after comma?"
         },
+        "AblFormatter.argumentsFormatting": {
+          "order": 1750,
+          "type": "boolean",
+          "default": "true",
+          "category": "Arguments",
+          "description": "Enable call ARGUMENTS formatting (spacing around the commas between arguments)"
+        },
+        "AblFormatter.argumentsFormattingAddSpaceAfterComma": {
+          "order": 1751,
+          "type": "string",
+          "default": "Yes",
+          "enum": [
+            "Yes",
+            "No"
+          ],
+          "category": "Arguments",
+          "description": "Add space after the comma between call arguments?"
+        },
         "AblFormatter.expressionFormatting": {
           "order": 1800,
           "type": "boolean",
@@ -501,8 +519,13 @@
     "inspect-abl": "node ./scripts/inspect-abl.js",
     "benchmark-minify": "node ./out/cli/benchmarkMinify.js",
     "prebenchmark-minify": "npm run compile",
-    "test-minify": "mocha --ui tdd ./out/test-minifier/minifyAbl.test.js",
+    "test-minify": "mocha --ui tdd ./out/test-minifier/*.test.js",
     "pretest-minify": "npm run compile && npm run build-cli",
+    "record-ai-samples": "node ./out/cli/recordAiSamples.js",
+    "benchmark-ai-roundtrip": "node ./out/cli/benchmarkAiRoundTrip.js",
+    "prebenchmark-ai-roundtrip": "npm run compile && npm run build-cli && npm run build-ai-benchmark",
+    "build-ai-benchmark": "esbuild ./src/cli/benchmarkAiRoundTrip.ts --bundle --outfile=out/cli/benchmarkAiRoundTrip.js --format=cjs --platform=node --alias:vscode=./src/cli/vscode-stub.js",
+    "prerecord-ai-samples": "npm run compile && npm run build-cli",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src --ext ts",
     "prep-ui-test": "npm run delete-out && npm run compile && extest setup-tests -s ./.test_dir -e ./.ext_dir -c 1.85.1 -t stable",
@@ -526,6 +549,7 @@
     "build-cli-prod": "npm run build-cli-base -- --minify && npm run copy-wasm && npm run copy-cli-wasm"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@electron/rebuild": "^0.0.0",
     "@types/chai": "^4.3.11",
     "@types/mocha": "^10.0.10",
