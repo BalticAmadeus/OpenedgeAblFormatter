@@ -23,7 +23,6 @@ adecomm__pwmbar.p
 adecomm__qfldrpt.p
 adecomm__qidxrpt.p
 adecomm__qseqrpt.p
-adecomm__qusrdat.p
 adecomm__qusrrpt.p
 adecomm__qviwrpt.p
 adecomm__reg2ini.p
@@ -62,6 +61,7 @@ aderes__adeploy.p
 aderes__atalias.p
 aderes_aderes.p
 aderes_b-write.p
+aderes_c-header.p
 aderes_f-format.p
 aderes_f-motion.p
 aderes_f-write.p
@@ -70,6 +70,7 @@ aderes_j-link.p
 aderes_j-table2.p
 aderes_l-layout.p
 aderes_r-label.p
+aderes_r-write.p
 aderes_restrict.i
 aderes_s-zap.p
 aderes_u-logo.p
@@ -160,6 +161,7 @@ adm2_admmsgs.i
 adm2_cobuildp.p
 adm2_support__wizard.w
 adm2_support__wizhref.w
+adm2_support__wizstyl.w
 adm2_support_datad.w
 adm2_support_dataviewd.w
 adm2_support_folderd.w
@@ -351,11 +353,13 @@ prores_u-browse.i
 protools__colorch.w
 protools__dblist.w
 protools__ppuscl.p
+protools__procfg.w
 protools__prospy.w
 protools__runtimewidgetid.p
 protools__scrcap.w
 protools__smoupg.p
 protools__v89conv.w
+protools__walker.w
 protools__widgetidassign.p
 seclib_OpenEdge_Security_PAMStatusEnum.cls
 seclib_OpenEdge_Security_Provider_ProviderConfig.cls
@@ -376,13 +380,13 @@ auditing_ui__audeventmaintw.w
 protools__dblist.w
 //010 issues -->
 adeuib_usrlistl.i
-adeuib__advprop.w
 OpenEdge_DataAdmin_Support_TenantGroupTenantSet.cls
 OpenEdge_DataAdmin_Support_TenantTenantGroupSet.cls
 prodict_dump__lodsec.p
-webtools_helpsrch.w
 //010 issues <--
 adeuib__accsect.p
+adeuib__advprop.w
+adecomp_compvars.i
 //013 issues -->
 aderes_c-gen7.i
 aderes_l-write.p
@@ -432,30 +436,26 @@ prores_s-format.p
 OpenEdge_DataAdmin_DataSource_FieldChildDataSource.cls
 adecomm__dlgmnua.p
 aderes_af-rship.i
-aderes__gotopag.p
 adeuib__attr-ed.w
+adeuib__rdbrow.p
+aderes__arships.p
 adeuib__rdbutt.p
 adeuib__rdtogg.p
-adecomp_compvars.i
 adecomm_rptvar.i
 adecomm_prtrpt.i
 adecomm__fndfile.p
 adecomm__s-alert2.p
 adedict__closwin.p
 adedict__delete.p
-aderes_c-header.p
-aderes_r-write.p
 adeuib__semain.w
 adeuib__tempdbEntity.w
+adeuib__undrect.p
 adeweb__webfile.w
 adm2_folder.w
 adm2_support__wizetbl.w
-adm2_support__wizstyl.w
 auditing_adm2_aud_folder.w
 prodict_user__usrincr.p
 prores_s-where.p
-protools__procfg.w
-protools__walker.w
 serveradmin_OpenEdge_ApplicationServer_AgentInfo.cls
 serveradmin_OpenEdge_ApplicationServer_AgentManager.cls
 wrappers__passphrase.p
@@ -463,7 +463,6 @@ wrappers__passphrase.p
 //018 issues -->
 adecomm__adehelp.p
 adedict_FLD__savedom.p
-aderes__aint.p
 adeshar__filname.p
 corelib_OpenEdge_Core_Util_AnnotationWriter.cls
 OpenEdge_DataAdmin_Binding_Query_SequenceTenantQuery.cls
@@ -471,4 +470,13 @@ prodict_gate_gat-trig.i
 prodict_gate_gat_mdi3.i
 prodict_gate__gat_cro.p
 webtools_dblist.w
+auditing_include__xmlsec.i
+corelib_OpenEdge_Core_EncodedString.cls
+corelib_OpenEdge_Core_EncodingTypeEnum.cls
+darest_get_users.p
+netlib_OpenEdge_Net_HTTP_Lib_ABLSockets_ABLSocketLibraryBuilder.cls
+netlib_OpenEdge_Web_DataObject_Writer_OpenAPI30ServiceWriter.cls
+prodict__dictc.p
+prores_c-field.p
+prores_s-field.p
 //018 issues <--

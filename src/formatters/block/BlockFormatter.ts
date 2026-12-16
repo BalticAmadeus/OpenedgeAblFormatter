@@ -175,22 +175,11 @@ export class BlockFormater extends AFormatter implements IFormatter {
                             bodyPart
                         );
 
-                        // Update blockStatementsStartRows
-                        if (blockStatementsStartRows.length > 0) {
-                            blockStatementsStartRows =
-                                blockStatementsStartRows.map(
-                                    (currentRow) =>
-                                        currentRow >=
-                                        parent.startPosition.row +
-                                            deltaBetweenStartAndColon
-                                            ? currentRow + 1
-                                            : currentRow
-                                );
-                            blockStatementsStartRows.unshift(
-                                parent.startPosition.row +
-                                    deltaBetweenStartAndColon
-                            );
-                        }
+                        const colonRow =
+                            parent.startPosition.row + deltaBetweenStartAndColon;
+                        blockStatementsStartRows = blockStatementsStartRows.map(
+                            (row) => (row >= colonRow ? row + 1 : row)
+                        );
                     }
                 }
             }

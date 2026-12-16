@@ -15,8 +15,12 @@ adeuib__tview.w
 unique.i
 prores_c-cache1.i
 //0050-pre issues <--
+//0050 issues -->
+prodict_dump__dmpsec.p
+//0050 issues <--
 //010 issues -->
 OpenEdge_DataAdmin_DataSource_IndexDataSource.cls
+prodict_dump__lodsec.p
 prodict_gui__guiuchg.p
 //010 issues <--
 adecomm__auddat.p
