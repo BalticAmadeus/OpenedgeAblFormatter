@@ -396,6 +396,16 @@ prores_s-format.p
 //016 issues <--
 //017 issues -->
 OpenEdge_DataAdmin_DataSource_FieldChildDataSource.cls
+adecomm__dlgmnua.p
+aderes_af-rship.i
+aderes__gotopag.p
+adeuib__attr-ed.w
+prodict_user__usrauto.p
+prores_c-file.p
+prores_s-field.p
+prodict__dictc.p
+adeuib__undrect.p
+adeuib__undbrow.p
 adeuib__rdbrow.p
 adeuib__rdbutt.p
 adeuib__rdtogg.p
