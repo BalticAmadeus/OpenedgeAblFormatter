@@ -503,7 +503,7 @@
     "test-ast-metamorphic": "node ./out/test-ast/runTest.js --metamorphic",
     "test-idempotency": "node ./out/test-idempotency/runTest.js",
     "test-compilation": "npm run compile && node ./out/test-compilation/runTest.js",
-    "get-ade-test": "git clone https://github.com/progress/ADE.git resources/ade && git -C resources/ade checkout --detach 2cbf468eb8c9426d82a56e2ac8374506517cf9ba"
+    "get-ade-test": "git clone https://github.com/progress/ADE.git resources/ade"
   },
   "devDependencies": {
     "@electron/rebuild": "^0.0.0",
