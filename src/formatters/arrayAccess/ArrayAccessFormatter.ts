@@ -71,11 +71,38 @@ export class ArrayAccessFormatter extends AFormatter implements IFormatter {
             }
         }
 
+        const collected = this.collectString(node, fullText);
         const text = this.addSpaceBeforeIdentifier
-            ? " " + this.collectString(node, fullText)
-            : this.collectString(node, fullText);
+            ? this.withSingleLeadingSpace(node, collected, fullText)
+            : collected;
 
         return this.getCodeEdit(node, oldText, text, fullText);
+    }
+
+    /**
+     * The node's own text can already start with the separating whitespace, so
+     * prepending " " unconditionally grew it on every run (`STRING( a[1])`, then
+     * `STRING(  a[1])`): formatting was not idempotent. Normalise to one space,
+     * none right after an opening bracket, and keep line breaks untouched.
+     */
+    private withSingleLeadingSpace(
+        node: SyntaxNode,
+        text: string,
+        fullText: Readonly<FullText>
+    ): string {
+        if (/^[ \t]*[\r\n]/.test(text)) {
+            return text;
+        }
+        const before = fullText.text.slice(0, node.startIndex);
+        const trimmed = before.replace(/[ \t]+$/, "");
+        const previous = trimmed[trimmed.length - 1];
+        if (previous === undefined || previous === "\n" || previous === "\r") {
+            return text;
+        }
+        const body = text.replace(/^[ \t]+/, "");
+        // The separating space may sit outside the node's range (`INPUT arr[1]`).
+        const spacedAlready = trimmed.length < before.length;
+        return previous === "(" || previous === "[" || spacedAlready ? body : " " + body;
     }
 
     isFirstInStatementChain(
