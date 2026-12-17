@@ -9,8 +9,5 @@
     "[typescript]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
-    "[abl]": {
-        "editor.formatOnSave": false
-    },
     "editor.formatOnSave": false
 }
