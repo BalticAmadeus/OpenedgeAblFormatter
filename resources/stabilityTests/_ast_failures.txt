@@ -94,13 +94,8 @@ adeuib__cr_pal.p
 adeuib__datasrc.w
 adeuib__drwradi.p
 adeuib__fclasnewbasic.w
-adeuib__inscal8.w
-adeuib__inscall.w
-adeuib__newfunc.w
 adeuib__newobj.w
 adeuib__newobject.w
-adeuib__oeidepref.p
-adeuib__ppuscal.w
 adeuib__prpsdo.p
 adeuib__prpsmar.p
 adeuib__rdcomb.p
@@ -112,10 +107,8 @@ adeuib__rdsele.p
 adeuib__rdtext.p
 adeuib__rdwind.p
 adeuib__recreat.p
-adeuib__seprocs.i
 adeuib__setdesignwin.p
 adeuib__showlbl.p
-adeuib__smoupg.w
 adeuib__tempdb.w
 adeuib__ttysx.p
 adeuib__tview.w
@@ -139,7 +132,6 @@ adeuib_addlabel.i
 adeuib_atog-dis.i
 adeuib_custprop.i
 adeuib_readinit.i
-adeuib_seprocs2.i
 adeuib_tog-disp.i
 adeuib_uibmdefs.i
 adeuib__genproc.i
@@ -263,23 +255,10 @@ OpenEdge_DataAdmin_Binding_PartitionContext.cls
 OpenEdge_DataAdmin_Binding_PartitionPolicyContext.cls
 OpenEdge_DataAdmin_Binding_TenantContext.cls
 OpenEdge_DataAdmin_Binding_TenantGroupContext.cls
-OpenEdge_DataAdmin_CdcFieldPolicySet.cls
-OpenEdge_DataAdmin_CdcTablePolicySet.cls
 OpenEdge_DataAdmin_DataAccess_DataAccess.cls
-OpenEdge_DataAdmin_DataAdminCollection.cls
-OpenEdge_DataAdmin_DataSource_AuthTagDataSource.cls
-OpenEdge_DataAdmin_DataSource_DatabaseOptionDataSource.cls
 OpenEdge_DataAdmin_DataSource_FieldDataSource.cls
-OpenEdge_DataAdmin_DataSource_GrantedRoleDataSource.cls
-OpenEdge_DataAdmin_DataSource_RoleDataSource.cls
-OpenEdge_DataAdmin_DataSource_UserDataSource.cls
 OpenEdge_DataAdmin_DataSource_UserFieldPermissionDataSource.cls
 OpenEdge_DataAdmin_DataSource_UserTablePermissionDataSource.cls
-OpenEdge_DataAdmin_PartitionPolicyDetailSet.cls
-OpenEdge_DataAdmin_PartitionPolicySet.cls
-OpenEdge_DataAdmin_ServerCommand_TableDataCommand.cls
-OpenEdge_DataAdmin_TenantGroupSet.cls
-OpenEdge_DataAdmin_TenantSet.cls
 OpenEdge_DataAdmin_Util_dbconnectionrole_status.p
 prodict__dctgues.p
 prodict_aud__aud-pol.p
@@ -293,7 +272,6 @@ prodict_dump_d.p
 prodict_dump_inc.p
 prodict_gate__gat_cmp.p
 prodict_gate__gat_cro.p
-prodict_gate__gat_row.p
 prodict_gate_cmp_nav.i
 prodict_gate_gat_pul.i
 prodict_gui__guiauto.p
@@ -360,7 +338,6 @@ protools__runtimewidgetid.p
 protools__scrcap.w
 protools__smoupg.p
 protools__v89conv.w
-protools__walker.w
 protools__widgetidassign.p
 seclib_OpenEdge_Security_PAMStatusEnum.cls
 seclib_OpenEdge_Security_Provider_ProviderConfig.cls
@@ -409,7 +386,6 @@ prodict_ora__ora_lkg.p
 //015 issues -->
 adecomm_cbdown.i
 adecomm_lstdn.i
-adecomp__ppath.p
 adedict_FLD_lob-misc.i
 adeedit__dlgsbuf.p
 aderes_f-store.p
@@ -450,18 +426,13 @@ adecomm_rptvar.i
 adecomm_prtrpt.i
 adecomm__fndfile.p
 adecomm__s-alert2.p
-adedict__closwin.p
 adedict__delete.p
-adeuib__semain.w
 adeuib__tempdbEntity.w
 adeweb__webfile.w
 adm2_folder.w
 adm2_support__wizetbl.w
 auditing_adm2_aud_folder.w
-prodict_user__usrincr.p
 prores_s-where.p
-serveradmin_OpenEdge_ApplicationServer_AgentInfo.cls
-serveradmin_OpenEdge_ApplicationServer_AgentManager.cls
 wrappers__passphrase.p
 //017 issues <--
 //018 issues -->
@@ -476,7 +447,9 @@ prodict_gate_gat-trig.i
 prodict_gate_gat_mdi3.i
 webtools_dblist.w
 auditing_include__xmlsec.i
+adeuib__undbrow.p
 corelib_OpenEdge_Core_EncodedString.cls
 corelib_OpenEdge_Core_EncodingTypeEnum.cls
 darest_get_users.p
+workshop__htmlmap.w
 //018 issues <--
