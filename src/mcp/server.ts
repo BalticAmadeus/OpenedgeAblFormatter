@@ -38,9 +38,10 @@ const logPath = resolveLogPath();
 function findWasm(): string {
     const candidates = [
         process.env.ABL_MCP_WASM,
+        // build-mcp copies the grammar here, so out/mcp runs on its own.
+        path.join(__dirname, "tree-sitter-abl.wasm"),
         path.join(__dirname, "../../resources/tree-sitter-abl.wasm"),
         path.join(__dirname, "../resources/tree-sitter-abl.wasm"),
-        path.join(__dirname, "tree-sitter-abl.wasm"),
     ].filter((candidate): candidate is string => !!candidate);
     const found = candidates.find((candidate) => fs.existsSync(candidate));
     if (!found) {

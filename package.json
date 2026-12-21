@@ -547,7 +547,10 @@
     "build-cli": "npm run build-cli-base && npm run copy-wasm && npm run copy-cli-wasm",
     "build-cli-dev": "npm run build-cli-base -- --sourcemap && npm run copy-wasm && npm run copy-cli-wasm",
     "build-cli-prod": "npm run build-cli-base -- --minify && npm run copy-wasm && npm run copy-cli-wasm",
-    "build-mcp": "esbuild ./src/mcp/server.ts --bundle --outfile=out/mcp/server.js --format=cjs --platform=node && copyfiles -u 2 ./node_modules/web-tree-sitter/*.wasm out/mcp"
+    "build-mcp": "esbuild ./src/mcp/server.ts --bundle --outfile=out/mcp/server.js --format=cjs --platform=node && copyfiles -u 2 ./node_modules/web-tree-sitter/*.wasm out/mcp && copyfiles -u 1 ./resources/tree-sitter-abl.wasm out/mcp",
+    "mcp-report": "node ./scripts/mcp/report.js",
+    "mcp-ab": "node ./scripts/mcp/ab-run.js",
+    "mcp-ab-analyze": "node ./scripts/mcp/ab-analyze.js"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

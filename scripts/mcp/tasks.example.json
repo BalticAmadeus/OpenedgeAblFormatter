@@ -1,0 +1,16 @@
+[
+    {
+        "id": "order-total-rounding",
+        "base": "a1b2c3d4^",
+        "prompt": "Order totals in src/order/OrderCalc.cls are rounded per line instead of once at the end. Round only the final total to 2 decimals.",
+        "accept": "pwsh -File C:/tools/abl-ab/compile.ps1 src/order/OrderCalc.cls",
+        "acceptTimeoutSec": 600,
+        "expectFiles": ["src/order/OrderCalc.cls"]
+    },
+    {
+        "id": "customer-lookup-no-lock",
+        "base": "e5f6a7b8^",
+        "prompt": "FIND statements in src/customer/lookup.p lock records they only read. Make them NO-LOCK where the record is not updated.",
+        "accept": "pwsh -File C:/tools/abl-ab/compile.ps1 src/customer/lookup.p && pwsh -File C:/tools/abl-ab/ablunit.ps1 tests/customer"
+    }
+]
