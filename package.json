@@ -546,7 +546,8 @@
     "copy-cli-wasm": "copyfiles -u 2 ./node_modules/web-tree-sitter/*.wasm out/cli",
     "build-cli": "npm run build-cli-base && npm run copy-wasm && npm run copy-cli-wasm",
     "build-cli-dev": "npm run build-cli-base -- --sourcemap && npm run copy-wasm && npm run copy-cli-wasm",
-    "build-cli-prod": "npm run build-cli-base -- --minify && npm run copy-wasm && npm run copy-cli-wasm"
+    "build-cli-prod": "npm run build-cli-base -- --minify && npm run copy-wasm && npm run copy-cli-wasm",
+    "build-mcp": "esbuild ./src/mcp/server.ts --bundle --outfile=out/mcp/server.js --format=cjs --platform=node && copyfiles -u 2 ./node_modules/web-tree-sitter/*.wasm out/mcp"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
@@ -575,8 +576,10 @@
   },
   "dependencies": {
     "@microsoft/applicationinsights-common": "^3.4.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@vscode/extension-telemetry": "^1.5.1",
     "serialize-javascript": "^7.0.5",
-    "web-tree-sitter": "^0.20.8"
+    "web-tree-sitter": "^0.20.8",
+    "zod": "^4.6.7"
   }
 }

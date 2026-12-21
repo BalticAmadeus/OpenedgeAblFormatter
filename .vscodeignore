@@ -28,3 +28,5 @@ out/aiMinify/**
 out/test-minifier/**
 out/cli/recordAiSamples.js
 out/cli/benchmarkAiRoundTrip.js
+out/mcp/**
+MCP.md
