@@ -37,6 +37,18 @@ The third row is the one that gets rationalized into existence. It takes any sha
 - **Pass 1 vs Pass 2**: Pass 1 (general formatters) may change line count; **Pass 2 (block indentation) must preserve it**. If a change to a formatter shifts lines during indentation, that's a bug even if the diff "looks right" — indentation-only changes should never add/remove lines.
 - **Idempotency**: formatting already-formatted code must be a no-op — `format(format(x)) === format(x)`. `src/mtest/` (`MetamorphicEngine`, `npm run test-w-metamorphic`) checks this and other metamorphic relations (e.g. `Idempotence.ts`) at runtime; a formatter that only passes its own fixture once but drifts on a second pass will fail here.
 
+## Coding conventions
+
+- **ALWAYS compare AST node types against `SyntaxNodeType`** (`src/model/SyntaxNodeType.ts`), never against raw string literals:
+
+  ```ts
+  child.type !== SyntaxNodeType.ColonKeyword   // ✅
+  child.type !== ":"                           // ❌
+  ```
+
+  If the node type you need isn't in the enum yet, **add it to `SyntaxNodeType`** rather than inlining the string. The enum is the one place that records which grammar node names the formatter depends on, so a renamed node in a new `.wasm` is a one-line fix there instead of a silent mismatch scattered across formatters. This applies everywhere under `src/` (formatters, framework, minifier, CLI, tests).
+  This rule covers node **types** only. Comparing node **text** (e.g. the `node.text.trim() !== "ERROR"` guard for the ABL `ERROR` keyword) is a different check and stays a string.
+
 ## Adding a new formatter
 
 A formatter is always these five pieces — miss one and it silently won't run. See `src/formatters/find/` as the reference pair:

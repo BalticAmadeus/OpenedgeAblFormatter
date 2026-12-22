@@ -67,13 +67,10 @@ export class BodyFormatter extends AFormatter implements IFormatter {
         );
 
         const indentationStep = this.settings.tabSize();
+        // Only children that start a line drive indentation: one sharing the
+        // colon's row (or a previous child's row) would re-indent mid-line text.
         const blockStatementsStartRows = node.children
-            .filter((child) => {
-                if (child.type === ":") {
-                    return false;
-                }
-                return true;
-            })
+            .filter((child) => child.type !== SyntaxNodeType.ColonKeyword)
             .map(
                 (child) =>
                     child.startPosition.row +
@@ -81,6 +78,11 @@ export class BodyFormatter extends AFormatter implements IFormatter {
                         FormatterHelper.getCurrentText(child, fullText),
                         fullText
                     )
+            )
+            .filter(
+                (row, index, rows) =>
+                    row !== node.startPosition.row &&
+                    (index === 0 || row !== rows[index - 1])
             );
 
         const codeLines = FormatterHelper.getBodyText(node, fullText).split(
