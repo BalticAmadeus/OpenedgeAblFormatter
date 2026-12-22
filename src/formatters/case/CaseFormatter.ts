@@ -14,7 +14,6 @@ import { FormatterHelper } from "../../formatterFramework/FormatterHelper";
 
 @RegisterFormatter
 export class CaseFormatter extends AFormatter implements IFormatter {
-    private static readonly anyEolRegex = /\r\n|\n|\r/;
 
     private startColumn = 0;
     private caseBodyValue = "";
@@ -85,7 +84,7 @@ export class CaseFormatter extends AFormatter implements IFormatter {
 
         switch (node.type) {
             case SyntaxNodeType.Comment:
-                newString = this.formatComment(node, fullText);
+                newString = FormatterHelper.formatComment(node, fullText);
                 break;
             case SyntaxNodeType.WhenKeyword:
             case SyntaxNodeType.OtherwiseKeyword:
@@ -141,7 +140,7 @@ export class CaseFormatter extends AFormatter implements IFormatter {
                 ).trim();
                 if (text.length === 0) {
                     newString = "";
-                } else if (this.isAfterStandaloneComment(node, fullText)) {
+                } else if (FormatterHelper.isAfterStandaloneComment(node, fullText)) {
                     // Preserve the whitespace between comment and this node,
                     // plus the original node text, to maintain positions for nested formatters
                     const prevSibling = node.previousSibling;
@@ -156,61 +155,5 @@ export class CaseFormatter extends AFormatter implements IFormatter {
         }
 
         return newString;
-    }
-
-    private formatComment(node: SyntaxNode, fullText: FullText): string {
-        const commentText = FormatterHelper.getCurrentText(node, fullText);
-
-        let isInline = false;
-        const prevSibling = node.previousSibling;
-        if (prevSibling) {
-            const between = fullText.text.substring(
-                prevSibling.endIndex,
-                node.startIndex
-            );
-            if (!CaseFormatter.anyEolRegex.test(between)) {
-                isInline = true;
-            }
-        }
-
-        if (isInline) {
-            return " " + commentText.trim();
-        } else {
-            const commentStart = node.startIndex;
-            const lineStart = FormatterHelper.findLineStart(
-                fullText.text,
-                commentStart
-            );
-            const indentMatch = fullText.text
-                .substring(lineStart, commentStart)
-                .match(/^\s*/);
-            const baseIndent = indentMatch ? indentMatch[0] : "";
-
-            const lines = commentText.split(CaseFormatter.anyEolRegex);
-            let result = "";
-            lines.forEach((line) => {
-                let outLine = line;
-                if (line.trim().length > 0 && !line.startsWith(baseIndent)) {
-                    outLine = baseIndent + line.trimStart();
-                }
-                result += fullText.eolDelimiter + outLine.trimEnd();
-            });
-            return result;
-        }
-    }
-
-    private isAfterStandaloneComment(
-        node: SyntaxNode,
-        fullText: FullText
-    ): boolean {
-        const prevSibling = node.previousSibling;
-        if (prevSibling && prevSibling.type === SyntaxNodeType.Comment) {
-            const between = fullText.text.substring(
-                prevSibling.endIndex,
-                node.startIndex
-            );
-            return CaseFormatter.anyEolRegex.test(between);
-        }
-        return false;
     }
 }

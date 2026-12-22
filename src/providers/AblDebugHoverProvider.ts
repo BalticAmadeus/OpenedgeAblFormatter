@@ -80,6 +80,18 @@ export class AblDebugHoverProvider implements HoverProvider {
             document.getText()
         );
 
+        // Keep only the latest version of each document: free the trees of
+        // older versions so the list does not grow with every edit.
+        this.documentParseInstances = this.documentParseInstances.filter(
+            (instance) => {
+                if (instance.fileIdentifier.name !== document.fileName) {
+                    return true;
+                }
+                instance.parseResult.tree.delete();
+                return false;
+            }
+        );
+
         this.documentParseInstances.push({
             fileIdentifier: new FileIdentifier(
                 document.fileName,
