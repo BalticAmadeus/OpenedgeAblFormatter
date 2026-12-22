@@ -42,10 +42,9 @@ export class FormattingEngine {
             fullText.text
         );
 
-        // Only apply settings override if not preview
-        if (!isPreview) {
-            this.settingsOverride(parseResult);
-        }
+        // Set the file's override settings on every format, clearing the
+        // previous file's. The preview has none: it uses base override settings.
+        this.settingsOverride(parseResult, isPreview);
 
         const formatters = FormatterFactory.getFormatterInstances(
             this.configurationManager
@@ -348,16 +347,14 @@ export class FormattingEngine {
         return result;
     }
 
-    private settingsOverride(parseResult: ParseResult) {
-        const settingsString = this.getOverrideSettingsComment(
-            parseResult.tree.rootNode
-        );
+    private settingsOverride(parseResult: ParseResult, isPreview?: boolean) {
+        const settingsString = isPreview
+            ? undefined
+            : this.getOverrideSettingsComment(parseResult.tree.rootNode);
 
-        if (settingsString !== undefined) {
-            this.configurationManager.setOverridingSettings(
-                JSON.parse(settingsString)
-            );
-        }
+        this.configurationManager.setOverridingSettings(
+            settingsString !== undefined ? JSON.parse(settingsString) : undefined
+        );
     }
 
     public getOverrideSettingsComment(node: SyntaxNode): string | undefined {
