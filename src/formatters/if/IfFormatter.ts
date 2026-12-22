@@ -14,7 +14,6 @@ import { FormatterHelper } from "../../formatterFramework/FormatterHelper";
 
 @RegisterFormatter
 export class IfFormatter extends AFormatter implements IFormatter {
-    private static readonly anyEolRegex = /\r\n|\n|\r/;
 
     private startColumn = 0;
     private ifBodyValue = "";
@@ -133,7 +132,7 @@ export class IfFormatter extends AFormatter implements IFormatter {
 
         switch (node.type) {
             case SyntaxNodeType.Comment:
-                newString = this.formatComment(node, fullText);
+                newString = FormatterHelper.formatComment(node, fullText);
                 break;
             case SyntaxNodeType.ThenKeyword:
                 newString = this.settings.newLineBeforeThen()
@@ -178,7 +177,7 @@ export class IfFormatter extends AFormatter implements IFormatter {
                 ).trim();
                 if (text.length === 0) {
                     newString = "";
-                } else if (this.isAfterStandaloneComment(node, fullText)) {
+                } else if (FormatterHelper.isAfterStandaloneComment(node, fullText)) {
                     // Preserve the whitespace between comment and this node,
                     // plus the original node text, to maintain positions for nested formatters
                     const prevSibling = node.previousSibling;
@@ -203,7 +202,7 @@ export class IfFormatter extends AFormatter implements IFormatter {
 
         switch (node.type) {
             case SyntaxNodeType.Comment:
-                newString = this.formatComment(node, fullText);
+                newString = FormatterHelper.formatComment(node, fullText);
                 break;
             case SyntaxNodeType.ThenKeyword:
                 newString = this.settings.newLineBeforeThen()
@@ -242,7 +241,7 @@ export class IfFormatter extends AFormatter implements IFormatter {
                 ).trim();
                 if (text.length === 0) {
                     newString = "";
-                } else if (this.isAfterStandaloneComment(node, fullText)) {
+                } else if (FormatterHelper.isAfterStandaloneComment(node, fullText)) {
                     // Preserve the whitespace between comment and this node,
                     // plus the original node text, to maintain positions for nested formatters
                     const prevSibling = node.previousSibling;
@@ -270,7 +269,7 @@ export class IfFormatter extends AFormatter implements IFormatter {
 
         switch (node.type) {
             case SyntaxNodeType.Comment:
-                newString = this.formatComment(node, fullText);
+                newString = FormatterHelper.formatComment(node, fullText);
                 break;
             case SyntaxNodeType.ElseKeyword:
                 newString =
@@ -301,7 +300,7 @@ export class IfFormatter extends AFormatter implements IFormatter {
                 ).trim();
                 if (text.length === 0) {
                     newString = "";
-                } else if (this.isAfterStandaloneComment(node, fullText)) {
+                } else if (FormatterHelper.isAfterStandaloneComment(node, fullText)) {
                     // Preserve the whitespace between comment and this node,
                     // plus the original node text, to maintain positions for nested formatters
                     const prevSibling = node.previousSibling;
@@ -319,62 +318,6 @@ export class IfFormatter extends AFormatter implements IFormatter {
         }
 
         return newString;
-    }
-
-    private formatComment(node: SyntaxNode, fullText: FullText): string {
-        const commentText = FormatterHelper.getCurrentText(node, fullText);
-
-        let isInline = false;
-        const prevSibling = node.previousSibling;
-        if (prevSibling) {
-            const between = fullText.text.substring(
-                prevSibling.endIndex,
-                node.startIndex,
-            );
-            if (!IfFormatter.anyEolRegex.test(between)) {
-                isInline = true;
-            }
-        }
-
-        if (isInline) {
-            return " " + commentText.trim();
-        } else {
-            const commentStart = node.startIndex;
-            const lineStart = FormatterHelper.findLineStart(
-                fullText.text,
-                commentStart,
-            );
-            const indentMatch = fullText.text
-                .substring(lineStart, commentStart)
-                .match(/^\s*/);
-            const baseIndent = indentMatch ? indentMatch[0] : "";
-
-            const lines = commentText.split(IfFormatter.anyEolRegex);
-            let result = "";
-            lines.forEach((line) => {
-                let outLine = line;
-                if (line.trim().length > 0 && !line.startsWith(baseIndent)) {
-                    outLine = baseIndent + line.trimStart();
-                }
-                result += fullText.eolDelimiter + outLine.trimEnd();
-            });
-            return result;
-        }
-    }
-
-    private isAfterStandaloneComment(
-        node: SyntaxNode,
-        fullText: FullText,
-    ): boolean {
-        const prevSibling = node.previousSibling;
-        if (prevSibling && prevSibling.type === SyntaxNodeType.Comment) {
-            const between = fullText.text.substring(
-                prevSibling.endIndex,
-                node.startIndex,
-            );
-            return IfFormatter.anyEolRegex.test(between);
-        }
-        return false;
     }
 
     private formatAfterThenStatement(
@@ -420,7 +363,7 @@ export class IfFormatter extends AFormatter implements IFormatter {
         fullText: Readonly<FullText>,
     ): number {
         const text = FormatterHelper.getCurrentText(node, fullText);
-        const eolIndex = text.search(IfFormatter.anyEolRegex);
+        const eolIndex = text.search(FormatterHelper.anyEolRegex);
 
         if (eolIndex === -1) {
             return 0;
@@ -428,7 +371,7 @@ export class IfFormatter extends AFormatter implements IFormatter {
 
         const continuationText = text.slice(eolIndex);
         const firstContinuationLine = continuationText.split(
-            IfFormatter.anyEolRegex,
+            FormatterHelper.anyEolRegex,
         )[1];
 
         if (firstContinuationLine === undefined) {
@@ -464,7 +407,7 @@ export class IfFormatter extends AFormatter implements IFormatter {
 
         const prefix = fullText.text.substring(branchStartIndex, node.startIndex);
         const normalizedPrefix = prefix
-            .replace(IfFormatter.anyEolRegex, " ")
+            .replace(FormatterHelper.anyEolRegex, " ")
             .replace(/\s+/g, " ")
             .trimStart()
             .trimEnd();

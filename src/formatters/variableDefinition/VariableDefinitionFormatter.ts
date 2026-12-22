@@ -116,7 +116,7 @@ export class VariableDefinitionFormatter
             case SyntaxNodeType.TypeTuning:
                 this.alignVariableTuning = Math.max(
                     this.alignVariableTuning,
-                    this.collectTypeTuningString(node, fullText).length
+                    FormatterHelper.collectTypeTuningString(node, fullText).length
                 );
                 break;
             case SyntaxNodeType.Identifier:
@@ -142,7 +142,7 @@ export class VariableDefinitionFormatter
                 if (hasExtentKeyword && IsPreviousTypeTuning) {
                     this.alignExtent = Math.max(
                         this.alignExtent,
-                        this.collectTypeTuningString(node, fullText).length
+                        FormatterHelper.collectTypeTuningString(node, fullText).length
                     );
                 }
                 break;
@@ -170,7 +170,7 @@ export class VariableDefinitionFormatter
                 ).trimEnd();
                 break;
             case SyntaxNodeType.TypeTuning: {
-                const typeTuningText = this.collectTypeTuningString(
+                const typeTuningText = FormatterHelper.collectTypeTuningString(
                     node,
                     fullText
                 );
@@ -284,7 +284,7 @@ export class VariableDefinitionFormatter
                 );
 
                 if (noUndoKeyword) {
-                    variableTuningText = this.collectTypeTuningString(
+                    variableTuningText = FormatterHelper.collectTypeTuningString(
                         node,
                         fullText
                     );
@@ -312,37 +312,6 @@ export class VariableDefinitionFormatter
                 newString = text.length === 0 ? "" : " " + text;
                 break;
             }
-        }
-        return newString;
-    }
-
-    private collectTypeTuningString(
-        node: SyntaxNode,
-        fullText: Readonly<FullText>
-    ): string {
-        let resultString = "";
-        node.children.forEach((child) => {
-            resultString = resultString.concat(
-                this.getTypeTuningString(child, fullText)
-            );
-        });
-        return resultString;
-    }
-
-    private getTypeTuningString(
-        node: SyntaxNode,
-        fullText: Readonly<FullText>
-    ): string {
-        let newString = "";
-        const text = FormatterHelper.getCurrentText(node, fullText).trim();
-        switch (node.type) {
-            // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
-            case SyntaxNodeType.Error:
-                newString = FormatterHelper.getCurrentText(node, fullText);
-                break;
-            default:
-                newString = text.length === 0 ? "" : " " + text;
-                break;
         }
         return newString;
     }
