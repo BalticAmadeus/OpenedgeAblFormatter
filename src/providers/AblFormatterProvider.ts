@@ -67,7 +67,7 @@ export class AblFormatterProvider
                 { undoStopBefore: false, undoStopAfter: false }
             );
         } catch (e) {
-            console.log(e);
+            reportFormattingError(e);
             return;
         }
     }
@@ -107,7 +107,7 @@ export class AblFormatterProvider
                 { undoStopBefore: false, undoStopAfter: false }
             );
         } catch (e) {
-            console.log(e);
+            reportFormattingError(e);
             return;
         }
     }
@@ -131,4 +131,10 @@ export class AblFormatterProvider
                 return this.provideDocumentFormattingEdits(document, options);
         }
     }
+}
+
+function reportFormattingError(error: unknown): void {
+    console.error("ABL Formatter: formatting failed", error);
+    const message = error instanceof Error ? error.message : String(error);
+    vscode.window.showErrorMessage(`ABL Formatter: formatting failed: ${message}`);
 }

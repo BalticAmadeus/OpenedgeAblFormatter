@@ -290,6 +290,7 @@ function runPeriodicTask() {
         }
     });
 
+    // Runs every 20 seconds: only log when something was actually tested.
     if (resultList.length > 0) {
         console.log(
             "Num of test cases",
@@ -297,8 +298,6 @@ function runPeriodicTask() {
             ". Pass rate %",
             ((resultList.length - numOfFails) / resultList.length) * 100,
         );
-    } else {
-        console.log("Nothing to test");
     }
 }
 

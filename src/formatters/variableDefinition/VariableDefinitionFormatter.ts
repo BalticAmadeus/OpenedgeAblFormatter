@@ -92,7 +92,7 @@ export class VariableDefinitionFormatter
 
         // Fix for issue #448
         const lastNode = node.children[node.children.length - 1];
-        if (lastNode.type === SyntaxNodeType.TypeTuning) {
+        if (lastNode?.type === SyntaxNodeType.TypeTuning) {
             resultString = resultString.trimEnd();
         }
         resultString += ".";
