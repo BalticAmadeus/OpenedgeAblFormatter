@@ -1,6 +1,7 @@
 import * as path from "path";
 
 import { runTests } from "@vscode/test-electron";
+import { TEST_VSCODE_VERSION } from "./testVsCodeVersion";
 
 async function main() {
     try {
@@ -25,7 +26,7 @@ async function main() {
         const extensionTestsPath = path.resolve(__dirname, "./suite/index");
 
         // Use pinned version from env to avoid hardcoded Electron path issues on macOS arm64
-        const vscodeVersion = process.env.VSCODE_VERSION || "1.109.5";
+        const vscodeVersion = TEST_VSCODE_VERSION;
         console.log(`[runTest] VS Code version: ${vscodeVersion}`);
 
         // Download VS Code, unzip it and run the integration test
