@@ -16,7 +16,7 @@
  * Without --yes it only prints the plan: every run is billed.
  *
  * Usage:
- *   node scripts/mcp/ab-run.js --repo <abl repo> --tasks <tasks.json>
+ *   node ab-run.js --repo <abl repo> --tasks <tasks.json>
  *        [--out <dir>] [--runs 3] [--model claude-opus-5-5]
  *        [--server <path to server.js>] [--timeout-min 30]
  *        [--allowed-tools Read,Edit,Write,Glob,Grep] [--claude claude]
@@ -87,9 +87,12 @@ function parseArgs(argv) {
         fail("--runs must be a positive whole number");
     }
     options.out ??= path.resolve("mcp-ab-results", new Date().toISOString().slice(0, 10));
-    options.server ??= process.env.ABL_COMPACT_MCP
-        ? path.join(process.env.ABL_COMPACT_MCP, "server.js")
-        : path.resolve(__dirname, "..", "..", "out", "mcp", "server.js");
+    // In the zip, server.js sits next to this script; in the repository it is in out/mcp.
+    options.server ??= [
+        process.env.ABL_COMPACT_MCP && path.join(process.env.ABL_COMPACT_MCP, "server.js"),
+        path.join(__dirname, "server.js"),
+        path.resolve(__dirname, "..", "..", "out", "mcp", "server.js"),
+    ].find((candidate) => candidate && fs.existsSync(candidate)) || path.join(__dirname, "server.js");
     return options;
 }
 
@@ -310,7 +313,8 @@ function main() {
             : `${row.accepted ? "accepted" : "rejected"}, $${(row.costUsd || 0).toFixed(3)}, ${row.numTurns} turns, ${row.compactCalls} compact reads`;
         console.log(`${status} (total $${spent.toFixed(2)})`);
     });
-    console.log(`\nDone. Analyse with: node scripts/mcp/ab-analyze.js --results "${resultsFile}"`);
+    const analyze = path.join(__dirname, "ab-analyze.js");
+    console.log(`\nDone. Analyse with: node "${analyze}" --results "${resultsFile}" --summary ab-summary.json`);
 }
 
 main();

@@ -550,7 +550,9 @@
     "build-mcp": "esbuild ./src/mcp/server.ts --bundle --outfile=out/mcp/server.js --format=cjs --platform=node && copyfiles -u 2 ./node_modules/web-tree-sitter/*.wasm out/mcp && copyfiles -u 1 ./resources/tree-sitter-abl.wasm out/mcp",
     "mcp-report": "node ./scripts/mcp/report.js",
     "mcp-ab": "node ./scripts/mcp/ab-run.js",
-    "mcp-ab-analyze": "node ./scripts/mcp/ab-analyze.js"
+    "mcp-ab-analyze": "node ./scripts/mcp/ab-analyze.js",
+    "mcp-combine": "node ./scripts/mcp/combine.js",
+    "package-mcp": "npm run build-mcp && node ./scripts/mcp/package.js"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

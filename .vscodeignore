@@ -30,3 +30,5 @@ out/cli/recordAiSamples.js
 out/cli/benchmarkAiRoundTrip.js
 out/mcp/**
 MCP.md
+out/package/**
+scripts/mcp/**

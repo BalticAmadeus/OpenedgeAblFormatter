@@ -15,7 +15,11 @@
  * Usage:
  *   node scripts/mcp/report.js [--project <dir>]... [--transcripts <dir>]...
  *        [--log <usage.jsonl>]... [--since YYYY-MM-DD] [--until YYYY-MM-DD]
- *        [--csv <sessions.csv>] [--prices <prices.json>]
+ *        [--csv <sessions.csv>] [--summary <report-summary.json>] [--label <name>]
+ *        [--prices <prices.json>]
+ *
+ * --summary writes the figures as JSON with numbers only: no file names, paths,
+ * prompts or code. That file is what testers send back.
  */
 "use strict";
 
@@ -45,7 +49,10 @@ const DEFAULT_PRICES = {
 };
 
 function parseArgs(argv) {
-    const options = { project: [], transcripts: [], log: [], since: undefined, until: undefined, csv: undefined, prices: undefined };
+    const options = {
+        project: [], transcripts: [], log: [], since: undefined, until: undefined,
+        csv: undefined, summary: undefined, label: undefined, prices: undefined,
+    };
     for (let i = 0; i < argv.length; i++) {
         const flag = argv[i];
         const value = argv[i + 1];
@@ -63,6 +70,8 @@ function parseArgs(argv) {
             case "--since": options.since = new Date(take()); break;
             case "--until": options.until = new Date(take()); break;
             case "--csv": options.csv = take(); break;
+            case "--summary": options.summary = take(); break;
+            case "--label": options.label = take(); break;
             case "--prices": options.prices = take(); break;
             case "--help": case "-h":
                 console.log(fs.readFileSync(__filename, "utf8").split("*/")[0]);
@@ -291,8 +300,7 @@ function sessionReport(sessions) {
     }
 }
 
-function serverLogReport(logFiles) {
-    const entries = logFiles.flatMap((file) => readJsonl(file));
+function serverLogReport(entries) {
     if (entries.length === 0) {
         console.log("\nSERVER LOG: no entries (pass --log <path to .abl-mcp/usage.jsonl>).");
         return;
@@ -323,17 +331,106 @@ function serverLogReport(logFiles) {
         ["ext", "calls", "fallback", "errors", "saved (compacted files)", "saved (all calls)", "est. tokens saved"],
         [...[...byExtension.entries()].sort().map(([ext, group]) => row(ext, group)), row("ALL", entries)]
     );
-    const reasons = new Map();
-    for (const entry of entries.filter((item) => item.status === "fallback")) {
-        const reason = String(entry.reason || "").replace(/ at \d+:\d+$/, "");
-        reasons.set(reason, (reasons.get(reason) || 0) + 1);
-    }
-    if (reasons.size > 0) {
+    const reasons = fallbackReasons(entries);
+    if (Object.keys(reasons).length > 0) {
         console.log("\nFallback reasons:");
-        [...reasons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
+        Object.entries(reasons).sort((a, b) => b[1] - a[1])
             .forEach(([reason, number]) => console.log(`  ${number}  ${reason}`));
     }
     console.log("Token figures here are characters / 4: a rough size estimate, not billed tokens.");
+}
+
+/** Fallback reasons as fixed categories, so nothing from the code or file name is kept. */
+function fallbackReasons(entries) {
+    const reasons = {};
+    for (const entry of entries.filter((item) => item.status === "fallback")) {
+        const text = String(entry.reason || "");
+        const category = /parse error/i.test(text) ? "parse error"
+            : /mismatch/i.test(text) ? "syntax tree mismatch after minifying"
+            : "other";
+        reasons[category] = (reasons[category] || 0) + 1;
+    }
+    return reasons;
+}
+
+function sessionGroupSummary(group) {
+    return {
+        sessions: group.length,
+        medianCost: median(group.map((session) => session.cost)),
+        meanCost: mean(group.map((session) => session.cost)),
+        totalCost: group.reduce((sum, session) => sum + session.cost, 0),
+        medianRequests: median(group.map((session) => session.requests)),
+        medianOutputTokens: median(group.map((session) => session.output)),
+        compactCalls: group.reduce((sum, session) => sum + session.compactCalls, 0),
+        ablReads: group.reduce((sum, session) => sum + session.ablReads, 0),
+    };
+}
+
+/** Version of the package these scripts came from (VERSION.txt in the zip), or "dev". */
+function packageVersion() {
+    const file = path.join(__dirname, "VERSION.txt");
+    return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split(/\r?\n/)[0] : "dev";
+}
+
+/** Numbers only: no file names, paths, prompts or code. */
+function buildSummary(sessions, entries, options) {
+    const times = sessions.flatMap((session) => [session.first, session.last]).filter(Boolean);
+    const weeks = new Map();
+    for (const session of sessions) {
+        const week = session.first ? isoWeek(session.first) : "unknown";
+        weeks.set(week, [...(weeks.get(week) || []), session]);
+    }
+    const byExtension = {};
+    for (const entry of entries) {
+        const ext = ABL_EXTENSIONS.has(entry.ext) ? entry.ext : "other";
+        const bucket = byExtension[ext] ||= {
+            calls: 0, compact: 0, fallback: 0, errors: 0,
+            originalChars: 0, returnedChars: 0, compactOriginalChars: 0, compactReturnedChars: 0,
+        };
+        bucket.calls++;
+        if (entry.status === "error") {
+            bucket.errors++;
+            continue;
+        }
+        bucket[entry.status === "compact" ? "compact" : "fallback"]++;
+        bucket.originalChars += entry.originalChars;
+        bucket.returnedChars += entry.returnedChars;
+        if (entry.status === "compact") {
+            bucket.compactOriginalChars += entry.originalChars;
+            bucket.compactReturnedChars += entry.returnedChars;
+        }
+    }
+    return {
+        kind: "abl-compact-report-summary",
+        schema: 1,
+        packageVersion: packageVersion(),
+        serverVersions: [...new Set(entries.map((entry) => entry.version || "0.1.0"))],
+        label: options.label || null,
+        createdAt: new Date().toISOString(),
+        period: {
+            from: times.length ? new Date(Math.min(...times)).toISOString() : null,
+            to: times.length ? new Date(Math.max(...times)).toISOString() : null,
+        },
+        models: [...new Set(sessions.flatMap((session) => [...session.models]))],
+        sessions: {
+            total: sessions.length,
+            usedTool: sessionGroupSummary(sessions.filter((session) => session.compactCalls > 0)),
+            didNotUseTool: sessionGroupSummary(sessions.filter((session) => session.compactCalls === 0)),
+        },
+        weeks: [...weeks.entries()].sort().map(([week, group]) => ({
+            week,
+            sessions: group.length,
+            sessionsUsingTool: group.filter((session) => session.compactCalls > 0).length,
+            medianCost: median(group.map((session) => session.cost)),
+            totalCost: group.reduce((sum, session) => sum + session.cost, 0),
+        })),
+        serverLog: {
+            calls: entries.length,
+            stripCommentsCalls: entries.filter((entry) => entry.stripComments).length,
+            byExtension,
+            fallbackReasons: fallbackReasons(entries),
+        },
+    };
 }
 
 function writeCsv(file, sessions) {
@@ -366,11 +463,16 @@ function main() {
     console.log(`Transcripts: ${dirs.join(", ")}`);
     console.log("Costs are list-price estimates from token counts in the transcripts.");
     sessionReport(sessions);
-    serverLogReport(logs);
+    const entries = logs.flatMap((file) => readJsonl(file));
+    serverLogReport(entries);
     console.log("\nThis report shows use and safety, not savings: sessions do different work.");
-    console.log("Compare costs with the A/B benchmark (npm run mcp-ab). See MCP.md.");
+    console.log("Compare costs with the A/B benchmark (ab-run.js).");
     if (options.csv) {
         writeCsv(options.csv, sessions);
+    }
+    if (options.summary) {
+        fs.writeFileSync(options.summary, JSON.stringify(buildSummary(sessions, entries, options), null, 2) + "\n");
+        console.log(`\nWrote ${options.summary} (numbers only: no file names, paths, prompts or code).`);
     }
 }
 

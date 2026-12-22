@@ -56,6 +56,7 @@ function findWasm(): string {
 type Status = "compact" | "fallback" | "error";
 
 interface LogEntry {
+    version: string;
     ts: string;
     session: string;
     file: string;
@@ -131,6 +132,7 @@ async function main(): Promise<void> {
             const strip = stripComments ?? false;
             const filePath = path.resolve(root, requested);
             const base = {
+                version: SERVER_VERSION,
                 ts: new Date().toISOString(),
                 session: SESSION,
                 file: filePath,
