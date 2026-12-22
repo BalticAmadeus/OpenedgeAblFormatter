@@ -37,66 +37,73 @@ export class FormattingEngine {
             eolDelimiter: eol.eolDel,
         };
 
-        const parseResult = this.parserHelper.parse(
-            this.fileIdentifier,
-            fullText.text
-        );
-
-        // Set the file's override settings on every format, clearing the
-        // previous file's. The preview has none: it uses base override settings.
-        this.settingsOverride(parseResult, isPreview);
-
-        const formatters = FormatterFactory.getFormatterInstances(
-            this.configurationManager
-        );
-
-        this.iterateTree(parseResult.tree, fullText, formatters);
-
-        const newTreeResult = this.parserHelper.parse(
-            this.fileIdentifier,
-            fullText.text,
-            parseResult.tree
-        );
-        const newTree = newTreeResult.tree;
-
-        this.iterateTreeFormatBlocks(newTree, fullText, formatters);
-
-        this.debugManager.fileFormattedSuccessfully(this.numOfCodeEdits);
-
-        if (
-            metemorphicEngineIsEnabled &&
-            this.metamorphicTestingEngine !== undefined
-        ) {
-            this.metamorphicTestingEngine.setFormattingEngine(
-                new FormattingEngine(
-                    this.parserHelper,
-                    this.fileIdentifier,
-                    this.configurationManager,
-                    this.debugManager
-                )
-            );
-
-            const parseResult2 = this.parserHelper.parse(
+        // Every tree created here is deleted in finally, so an exception while
+        // formatting (e.g. a malformed override comment) cannot leak WASM memory.
+        const trees: Tree[] = [];
+        try {
+            const parseResult = this.parserHelper.parse(
                 this.fileIdentifier,
                 fullText.text
             );
+            trees.push(parseResult.tree);
 
-            this.metamorphicTestingEngine.addNameInputAndOutputPair(
-                this.fileIdentifier.name,
-                eol,
-                { text: fulfullTextString, tree: parseResult.tree },
-                { text: fullText.text, tree: parseResult2.tree }
+            // Set the file's override settings on every format, clearing the
+            // previous file's. The preview has none: it uses base override settings.
+            this.settingsOverride(parseResult, isPreview);
+
+            const formatters = FormatterFactory.getFormatterInstances(
+                this.configurationManager
             );
 
-            // Delete parseResult2.tree after use
-            parseResult2.tree.delete();
+            this.iterateTree(parseResult.tree, fullText, formatters);
+
+            const newTreeResult = this.parserHelper.parse(
+                this.fileIdentifier,
+                fullText.text,
+                parseResult.tree
+            );
+            const newTree = newTreeResult.tree;
+            trees.push(newTree);
+
+            this.iterateTreeFormatBlocks(newTree, fullText, formatters);
+
+            this.debugManager.fileFormattedSuccessfully(this.numOfCodeEdits);
+
+            if (
+                metemorphicEngineIsEnabled &&
+                this.metamorphicTestingEngine !== undefined
+            ) {
+                this.metamorphicTestingEngine.setFormattingEngine(
+                    new FormattingEngine(
+                        this.parserHelper,
+                        this.fileIdentifier,
+                        this.configurationManager,
+                        this.debugManager
+                    )
+                );
+
+                const parseResult2 = this.parserHelper.parse(
+                    this.fileIdentifier,
+                    fullText.text
+                );
+                trees.push(parseResult2.tree);
+
+                // The metamorphic relations only read .text; the trees are
+                // deleted below, so they must not be used later.
+                this.metamorphicTestingEngine.addNameInputAndOutputPair(
+                    this.fileIdentifier.name,
+                    eol,
+                    { text: fulfullTextString, tree: parseResult.tree },
+                    { text: fullText.text, tree: parseResult2.tree }
+                );
+            }
+
+            return fullText.text;
+        } finally {
+            for (const tree of trees) {
+                tree.delete();
+            }
         }
-
-        // Always delete trees after use to prevent WASM memory leaks
-        parseResult.tree.delete();
-        newTree.delete();
-
-        return fullText.text;
     }
 
     private iterateTree(
