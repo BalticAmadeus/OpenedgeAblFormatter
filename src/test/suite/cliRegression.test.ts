@@ -530,6 +530,89 @@ suite("CLI Regression", function () {
         assert.strictEqual(result.status, 0, result.stderr);
         assert.match(result.stdout, /Formatted:/);
     });
+
+    // Windows-1252 / ISO-8859-1 source must round-trip byte-for-byte: decoding it
+    // as UTF-8 turns every non-ASCII byte into U+FFFD, and --write would save that.
+    const NON_ASCII_LINE = '/* (c) "\u00a9" Gr\u00f6\u00dfe \u00e4 */\n';
+    const REPLACEMENT_CHAR_UTF8 = Buffer.from([0xef, 0xbf, 0xbd]);
+
+    function nonUtf8Input(): Buffer {
+        const ascii = fs.readFileSync(path.join(fixtureDir, "input.p"), "utf8");
+        return Buffer.from(ascii + NON_ASCII_LINE, "latin1");
+    }
+
+    function assertNonAsciiBytesKept(output: Buffer): void {
+        assert.ok(
+            !output.includes(REPLACEMENT_CHAR_UTF8),
+            "output contains U+FFFD: non-UTF-8 source was decoded as UTF-8"
+        );
+        assert.ok(
+            output.includes(Buffer.from(NON_ASCII_LINE.trimEnd(), "latin1")),
+            "the Windows-1252 line was not preserved byte-for-byte"
+        );
+    }
+
+    test("--write keeps Windows-1252 characters byte-for-byte", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-cp1252-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const tempInputPath = path.join(tempDir, "input.p");
+        const input = nonUtf8Input();
+        fs.writeFileSync(tempInputPath, input);
+        const env = { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir };
+
+        const writeResult = spawnSync(process.execPath, [
+            cliPath, tempInputPath, "--write", "--config", settingsPath,
+        ], { encoding: "utf8", env });
+
+        assert.strictEqual(writeResult.status, 0, writeResult.stderr);
+        assert.match(writeResult.stdout, /Formatted:/);
+        const written = fs.readFileSync(tempInputPath);
+        assert.ok(!written.equals(input), "the fixture should have been reformatted");
+        assertNonAsciiBytesKept(written);
+
+        const checkResult = spawnSync(process.execPath, [
+            cliPath, tempInputPath, "--check", "--config", settingsPath,
+        ], { encoding: "utf8", env });
+        assert.strictEqual(checkResult.status, 0, checkResult.stderr);
+        assert.match(checkResult.stdout, /already formatted/);
+    });
+
+    test("stdin to stdout keeps Windows-1252 characters byte-for-byte", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-cp1252-stdin-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+
+        const result = spawnSync(process.execPath, [cliPath, "-", "--config", settingsPath], {
+            input: nonUtf8Input(),
+            env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 0, result.stderr.toString());
+        assertNonAsciiBytesKept(result.stdout);
+    });
+
+    test("--write keeps a UTF-8 BOM and UTF-8 characters", () => {
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abl-cli-utf8bom-"));
+        const nodePathDir = createVscodeModulePath(tempDir, extensionRoot);
+        const tempInputPath = path.join(tempDir, "input.p");
+        const bom = Buffer.from([0xef, 0xbb, 0xbf]);
+        const ascii = fs.readFileSync(path.join(fixtureDir, "input.p"), "utf8");
+        fs.writeFileSync(tempInputPath, Buffer.concat([bom, Buffer.from(ascii + NON_ASCII_LINE, "utf8")]));
+
+        const result = spawnSync(process.execPath, [
+            cliPath, tempInputPath, "--write", "--config", settingsPath,
+        ], {
+            encoding: "utf8",
+            env: { ...process.env, ABL_FORMATTER_QUIET: "1", NODE_PATH: nodePathDir },
+        });
+
+        assert.strictEqual(result.status, 0, result.stderr);
+        const written = fs.readFileSync(tempInputPath);
+        assert.ok(written.subarray(0, 3).equals(bom), "the UTF-8 BOM was dropped");
+        assert.ok(
+            written.includes(Buffer.from(NON_ASCII_LINE.trimEnd(), "utf8")),
+            "UTF-8 characters were not preserved"
+        );
+    });
 });
 
 function normalize(text: string): string {

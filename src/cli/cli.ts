@@ -326,10 +326,46 @@ function sendFormatTelemetry(
     );
 }
 
-function writeStdout(text: string): Promise<void> {
+interface DecodedSource {
+    text: string;
+    encoding: BufferEncoding;
+}
+
+/**
+ * Decodes source bytes so that writing the result back with the returned
+ * encoding reproduces every byte the formatter did not change.
+ *
+ * Valid UTF-8 is decoded as UTF-8 (a BOM is kept as U+FEFF, so it is written
+ * back). Anything else - typically Windows-1252 / ISO-8859-1 ABL source - is
+ * decoded as latin1, which maps each byte to exactly one code point, so
+ * non-ASCII characters such as "©" survive a --write untouched. Decoding such
+ * a file as UTF-8 would replace them with U+FFFD and corrupt the file on save.
+ */
+function decodeSource(bytes: Buffer): DecodedSource {
+    try {
+        const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+        return { text, encoding: "utf-8" };
+    } catch {
+        return { text: bytes.toString("latin1"), encoding: "latin1" };
+    }
+}
+
+/**
+ * Telemetry properties for a failure. Only the error class and Node's error
+ * code (e.g. ENOENT) are sent - never the message, which can contain file
+ * names or paths.
+ */
+function errorTelemetry(error: unknown): Record<string, string> {
+    const errorType = error instanceof Error ? error.name : typeof error;
+    const code = (error as NodeJS.ErrnoException)?.code;
+    return code ? { errorType, code: String(code) } : { errorType };
+}
+
+function writeStdout(text: string, encoding: BufferEncoding): Promise<void> {
     // Wait for the flush so exit() cannot truncate output on asynchronous
     // (POSIX pipe) stdout.
-    return new Promise((resolve) => process.stdout.write(text, () => resolve()));
+    const bytes = Buffer.from(text, encoding);
+    return new Promise((resolve) => process.stdout.write(bytes, () => resolve()));
 }
 
 async function run(options: CliOptions): Promise<number> {
@@ -364,9 +400,9 @@ async function run(options: CliOptions): Promise<number> {
                 console.error(`${target.label}: using ${source ?? "default settings"}`);
             }
 
-            const original = target.filePath
-                ? fs.readFileSync(target.filePath, "utf-8")
-                : fs.readFileSync(0, "utf-8");
+            const { text: original, encoding } = decodeSource(
+                target.filePath ? fs.readFileSync(target.filePath) : fs.readFileSync(0)
+            );
             const formatted = formatText(original, target, settings, parserHelper, debugManager, options);
             const changed = formatted !== original;
             if (changed) {
@@ -382,20 +418,20 @@ async function run(options: CliOptions): Promise<number> {
             } else if (options.write && target.filePath) {
                 // Unchanged files are not rewritten, so their timestamps survive.
                 if (changed) {
-                    fs.writeFileSync(target.filePath, formatted, "utf-8");
+                    fs.writeFileSync(target.filePath, formatted, encoding);
                     console.log(`Formatted: ${target.label}`);
                 } else if (!options.quiet) {
                     console.log(`Unchanged: ${target.label}`);
                 }
             } else {
                 // Byte-for-byte what --write would save; console.log would add a newline.
-                await writeStdout(formatted);
+                await writeStdout(formatted, encoding);
             }
         } catch (error) {
             errors++;
             const message = error instanceof Error ? error.message : String(error);
             console.error(`Error: ${target.label}: ${message}`);
-            CliTelemetry.sendEvent("CLI.Error", { message });
+            CliTelemetry.sendEvent("CLI.Error", errorTelemetry(error));
         }
     }
 
@@ -432,7 +468,7 @@ async function main(): Promise<void> {
         if (error instanceof UsageError) {
             console.error("Run 'abl-format --help' for usage.");
         } else {
-            CliTelemetry.sendEvent("CLI.Error", { message });
+            CliTelemetry.sendEvent("CLI.Error", errorTelemetry(error));
         }
         exitCode = 1;
     }
@@ -482,9 +518,7 @@ EXAMPLES:
 
 main().catch(async (error) => {
     console.error("Unexpected error:", error);
-    CliTelemetry.sendEvent("CLI.FatalError", {
-        message: error instanceof Error ? error.message : String(error),
-    });
+    CliTelemetry.sendEvent("CLI.FatalError", errorTelemetry(error));
     await CliTelemetry.dispose();
     process.exit(1);
 });

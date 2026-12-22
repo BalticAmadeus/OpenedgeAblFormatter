@@ -191,8 +191,9 @@ Two events are sent per run:
 | `CLI.Format` | `mode` (`write`/`check`/`stdout`), `verbose`, `fileExtension` | `characters`, `lines`, `parseErrors`, `durationMs` |
 | `CLI.Settings` | `enabledFormatters` (comma-separated list) | `enabledFormatterCount` |
 
-On failure, `CLI.Error` or `CLI.FatalError` is sent with the error message
-instead. No file contents, file names, or paths are ever included.
+On failure, `CLI.Error` or `CLI.FatalError` is sent with only the error type and
+Node error code (for example `ENOENT`), never the error message. No file contents,
+file names, or paths are ever included.
 
 ## Configuration File Format
 
