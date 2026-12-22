@@ -31,6 +31,7 @@ The third row is the one that gets rationalized into existence. It takes any sha
 - `src/formatterFramework/` — two-pass AST walker producing `CodeEdit`s.
 - `src/formatters/` — one formatter per language construct, matched against AST node types.
 - `src/providers/` — VS Code adapters (formatting, preview, debug hover).
+- `src/cli/` — standalone `abl-format` CLI ([CLI.md](CLI.md)). Reuses the same `FormattingEngine` through CLI implementations of `IParserHelper`, `IConfigurationManager` and `IDebugManager`; bundled by esbuild with `vscode` aliased to `src/cli/vscode-stub.js`. Formatter code must therefore not depend on VS Code APIs beyond what that stub provides.
 
 ## Invariants a formatter change must not break
 
@@ -97,4 +98,4 @@ It has no built-in "this is a parser bug" signal — it just prints the tree. Re
 - Contributing & `.wasm` rebuild steps: [CONTRIBUTING.md](CONTRIBUTING.md)
 - AST inspection tool: [scripts/inspect-abl.js](scripts/inspect-abl.js)
 - Debug hover: README ["Debugging"](README.md)
-- Tests: `npm test`, `npm run test-w-metamorphic`, `npm run test-ast`, `npm run test-symbol`, `npm run test-compilation`
+- Tests: `npm test`, `npm run test-cli-regression`, `npm run test-w-metamorphic`, `npm run test-ast`, `npm run test-symbol`, `npm run test-compilation`

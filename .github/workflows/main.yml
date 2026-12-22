@@ -19,6 +19,9 @@ jobs:
                 os: [ubuntu-latest, windows-latest, macos-latest]
         env:
             VSCODE_VERSION: "1.109.5"
+            # CLI Regression has its own workflow (cli-regression.yml).
+            TEST_GREP: "CLI Regression"
+            TEST_GREP_INVERT: "1"
         runs-on: ${{ matrix.os }}
         steps:
             - name: Checkout
