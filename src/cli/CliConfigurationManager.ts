@@ -150,7 +150,12 @@ export class CliConfigurationManager implements IConfigurationManager {
     }
 
     public setOverridingSettings(settings: any): void {
-        this.merge(settings);
+        // FormattingEngine passes undefined for a file without a
+        // formatterSettingsOverride comment. Each file gets its own manager,
+        // so there is nothing to clear.
+        if (settings) {
+            this.merge(settings);
+        }
     }
 
     public getAll(): Record<string, any> {
