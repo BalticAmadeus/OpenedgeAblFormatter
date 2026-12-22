@@ -153,3 +153,40 @@ jobs:
                   name: ast-test-results
                   path: /home/runner/work/OpenedgeAblFormatter/OpenedgeAblFormatter/resources/testResults/astTests
                   retention-days: 7
+
+    idempotency-test:
+        needs: test # Runs only if 'test' job is successful
+        env:
+            VSCODE_VERSION: "1.109.5"
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v5
+
+            - name: Install Node.js
+              uses: actions/setup-node@v5
+              with:
+                  node-version: 24.x
+                  cache: npm
+
+            - run: npm ci
+
+            - name: Compile
+              run: xvfb-run -a npm run compile
+              if: runner.os == 'Linux'
+
+            - name: Get ADE Repo
+              run: xvfb-run -a npm run get-ade-test
+              if: runner.os == 'Linux'
+
+            - name: Run Idempotency Test
+              run: xvfb-run -a npm run test-idempotency
+              if: runner.os == 'Linux'
+
+            - name: Save Idempotency Test Results as Artifact
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: idempotency-test-results
+                  path: /home/runner/work/OpenedgeAblFormatter/OpenedgeAblFormatter/resources/testResults/idempotencyTests
+                  retention-days: 7
