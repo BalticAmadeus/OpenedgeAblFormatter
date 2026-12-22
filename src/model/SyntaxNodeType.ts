@@ -44,6 +44,7 @@ export enum SyntaxNodeType {
     VariableDefinition = "variable_definition",
     ParameterDefinition = "parameter_definition",
     ConstructorDefinition = "constructor_definition",
+    ConstructorStatement = "constructor_statement",
     DestructorDefinition = "destructor_definition",
     MethodStatement = "method_statement",
     FindStatement = "find_statement",

@@ -80,6 +80,7 @@ We implemented extensive settings configuration to allow users to easily tailor 
 | procedure parameter formatting                      | boolean | true        | true,false             | Enable PROCEDURE PARAMETER formatting                                                   |
 | function parameter formatting                       | boolean | true        | true,false             | Enable FUNCTION PARAMETER formatting                                                    |
 | function parameter formatting align parameter types | string  | Yes         | Yes, No                | Align parameter types                                                                   |
+| function parameter formatting parentheses location  | string  | Same        | Same, New, Separate    | Where the parentheses of function and method parameter lists go                         |
 | array access formatting                             | boolean | true        | true,false             | Enable ARRAY ACCESS formatting                                                          |
 | array access formatting add space after comma       | string  | Yes         | Yes, No                | Add space after comma                                                                   |
 | expression formatting                               | boolean | true        | true,false             | Enable EXPRESSION formatting                                                            |
