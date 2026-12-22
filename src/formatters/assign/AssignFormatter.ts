@@ -264,24 +264,9 @@ export class AssignFormatter extends AFormatter implements IFormatter {
         return longestLeft;
     }
 
+    // match() only accepts AssignStatement nodes, so the node passed in is
+    // always the ASSIGN statement itself.
     private getStartColumn(node: SyntaxNode): number {
-        if (node.type === SyntaxNodeType.AssignStatement) {
-            return node.startPosition.column;
-        } else {
-            return this.findParentAssignStatementStartColumn(node);
-        }
-    }
-
-    private findParentAssignStatementStartColumn(node: SyntaxNode): number {
-        if (node.parent === null) {
-            return 0;
-        }
-
-        const result =
-            node.type === SyntaxNodeType.CaseStatement
-                ? node.startPosition.column
-                : this.findParentAssignStatementStartColumn(node.parent);
-
-        return result;
+        return node.startPosition.column;
     }
 }

@@ -1,7 +1,7 @@
 /* formatterSettingsOverride */
 /*  { "AblFormatter.bodyFormatting": true,
       "AblFormatter.enumFormatting": true,
-      "AblFormatter.assignFormattingEndDotLocation": "New"}*/
+      "AblFormatter.enumFormattingEndDotLocation": "New"}*/
 
 enum DatabaseOptionTypeEnum:
         define enum Auditing = 1

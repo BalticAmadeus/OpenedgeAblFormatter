@@ -332,17 +332,22 @@ export class FormatterPreviewPanel {
             tempSettings.eol = { eolDel: "\r\n" };
             const { eol, tabSize, ...formatterSettings } = tempSettings;
 
-            // Inject live settings into ConfigurationManager
+            // Inject live settings into ConfigurationManager only for this
+            // preview, so they never apply to real formatting afterwards.
             const configManager = ConfigurationManager.getInstance();
-            configManager.setOverridingSettings(tempSettings);
-
-            const formattedCode = format(
-                previewCode,
-                "preview.p",
-                this._parserHelper,
-                false, // isMetamorphicEnabled, adjust if needed
-                true // isPreview
-            );
+            configManager.setBaseOverridingSettings(tempSettings);
+            let formattedCode: string;
+            try {
+                formattedCode = format(
+                    previewCode,
+                    "preview.p",
+                    this._parserHelper,
+                    false, // isMetamorphicEnabled, adjust if needed
+                    true // isPreview
+                );
+            } finally {
+                configManager.setBaseOverridingSettings(undefined);
+            }
 
             // Update the virtual document for the preview
             this._previewProvider.setContent(formattedCode);
