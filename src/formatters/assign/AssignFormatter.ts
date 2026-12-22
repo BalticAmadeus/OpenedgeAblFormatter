@@ -151,10 +151,8 @@ export class AssignFormatter extends AFormatter implements IFormatter {
                     longestLeft
                 );
                 break;
-            // NO-ERROR keeps its original whitespace, so it is never pulled onto
-            // the line of a preceding `//` comment (which would comment it out).
             case SyntaxNodeType.NoError:
-                assignString = FormatterHelper.getCurrentText(node, fullText);
+                assignString = this.getNoErrorString(node, fullText);
                 break;
             // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
             case SyntaxNodeType.Error:
@@ -169,6 +167,25 @@ export class AssignFormatter extends AFormatter implements IFormatter {
                 break;
         }
         return assignString;
+    }
+
+    // The no_error node's text includes the whitespace in front of NO-ERROR.
+    // On the same line as the preceding code it becomes a single space. After
+    // a line break it is kept as it is, so NO-ERROR is never pulled onto the
+    // line of a preceding `//` comment (which would comment it out).
+    private getNoErrorString(
+        node: SyntaxNode,
+        fullText: Readonly<FullText>
+    ): string {
+        const text = FormatterHelper.getCurrentText(node, fullText);
+        const leadingWhitespace = text.substring(
+            0,
+            text.length - text.trimStart().length
+        );
+        if (/[\r\n]/.test(leadingWhitespace)) {
+            return text;
+        }
+        return " " + text.trim();
     }
 
     private getAssignmentString(
@@ -249,7 +266,12 @@ export class AssignFormatter extends AFormatter implements IFormatter {
     ): number {
         let longestLeft = 0;
 
+        // Only real assignments are aligned. The ASSIGN keyword, comments,
+        // NO-ERROR and especially ERROR nodes must not widen the left column.
         assignments.forEach((assignment) => {
+            if (assignment.type !== SyntaxNodeType.Assignment) {
+                return;
+            }
             const leftChild = assignment.child(0);
 
             const leftLength = leftChild
