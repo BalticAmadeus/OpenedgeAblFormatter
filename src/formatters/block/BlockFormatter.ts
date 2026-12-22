@@ -157,7 +157,7 @@ export class BlockFormater extends AFormatter implements IFormatter {
                     // and it looks like a statement (starts with a keyword like define, return, etc.)
                     // and it's NOT a true one-liner (doesn't have "end" on the same line)
                     const startsWithStatement =
-                        /^(define|def|defi|var|return|if|for|do|assign|create|find|message)/i.test(
+                        /^(def(?:i(?:n(?:e)?)?)?|var|return|if|for|do|assign|create|find|message)\b/i.test(
                             bodyPart
                         );
                     const hasEndOnSameLine = /\bend\b/i.test(bodyPart);
@@ -175,21 +175,11 @@ export class BlockFormater extends AFormatter implements IFormatter {
                             bodyPart
                         );
 
-                        // Update blockStatementsStartRows
-                        if (blockStatementsStartRows.length > 0) {
-                            const firstBlockStatementRow =
-                                blockStatementsStartRows[0];
-                            blockStatementsStartRows.unshift(
-                                firstBlockStatementRow - 1
-                            );
-                            blockStatementsStartRows =
-                                blockStatementsStartRows.map(
-                                    (currentRow, index) =>
-                                        index === 0
-                                            ? currentRow
-                                            : currentRow + 1
-                                );
-                        }
+                        const colonRow =
+                            parent.startPosition.row + deltaBetweenStartAndColon;
+                        blockStatementsStartRows = blockStatementsStartRows.map(
+                            (row) => (row >= colonRow ? row + 1 : row)
+                        );
                     }
                 }
             }

@@ -47,7 +47,6 @@ prodict_ora_key_modcons.i
 prodict_ora_key_modforg.i
 prodict_pro__alt-buf-edit.p
 prodict_sec__sec-pol-edit.p
-prodict_dump__lodsec.p
 //015 issues -->
 prodict_user__usrquot.p
 //015 issues <--
