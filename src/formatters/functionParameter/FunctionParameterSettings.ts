@@ -1,8 +1,8 @@
 import { ASettings } from "../ASettings";
 
 export class FunctionParameterSettings extends ASettings {
-    // procedure parameter settings
-    public procedureParameterFormatting() {
+    // function parameter settings
+    public functionParameterFormatting() {
         return !!this.configurationManager.get("functionParameterFormatting");
     }
 

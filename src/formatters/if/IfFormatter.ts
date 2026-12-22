@@ -58,10 +58,10 @@ export class IfFormatter extends AFormatter implements IFormatter {
 
     private collectIfStructure(node: SyntaxNode, fullText: Readonly<FullText>) {
         this.startColumn = this.getStartColumn(node);
-        this.ifBodyValue = this.getCaseBodyBranchBlock(node, fullText);
+        this.ifBodyValue = this.getIfBodyBranchBlock(node, fullText);
     }
 
-    private getCaseBodyBranchBlock(
+    private getIfBodyBranchBlock(
         node: SyntaxNode,
         fullText: Readonly<FullText>,
     ): string {
