@@ -5,5 +5,5 @@
 "AblFormatter.assignFormattingEndDotLocation": "New aligned",
 "AblFormatter.expressionFormatting": false}*/
 
-ASSIGN iCount = 1
-       ccursrc = BROWSE bPolicy:GET-BROWSE-COLUMN(2):SCREEN-VALUE.
+ASSIGN iFairyGlen = 1
+       cLakeOfShiningWaters = BROWSE bAvonleaSchoolhouse:GET-BROWSE-COLUMN(2):SCREEN-VALUE.

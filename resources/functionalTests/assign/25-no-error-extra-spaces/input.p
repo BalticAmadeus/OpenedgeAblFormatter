@@ -5,5 +5,5 @@
 "AblFormatter.assignFormattingEndDotLocation": "New aligned",
 "AblFormatter.expressionFormatting": false}*/
 
-ASSIGN a = 1
-       bb = 2      NO-ERROR.
+ASSIGN iAnne = 1
+       iSnowQueenBlossoms = 2      NO-ERROR.

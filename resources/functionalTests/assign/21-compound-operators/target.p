@@ -6,9 +6,9 @@
 "AblFormatter.expressionFormatting": false}*/
 
 ASSIGN
-    CreditLimit += 1000
-    myCtr       += 1
-    dTotal      -= dDiscount
-    iCount      *= 2
-    dRatio      /= 3
+    iRaspberryCordial    += 1000
+    iPuffedSleeves       += 1
+    dMarillasPatience    -= dAnnesMischief
+    iKindredSpirits      *= 2
+    dScopeForImagination /= 3
     .

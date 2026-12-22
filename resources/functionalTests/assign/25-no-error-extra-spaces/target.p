@@ -6,6 +6,6 @@
 "AblFormatter.expressionFormatting": false}*/
 
 ASSIGN
-    a  = 1
-    bb = 2 NO-ERROR
+    iAnne              = 1
+    iSnowQueenBlossoms = 2 NO-ERROR
     .

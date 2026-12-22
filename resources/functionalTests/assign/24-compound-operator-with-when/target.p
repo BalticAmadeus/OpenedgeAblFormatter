@@ -6,6 +6,6 @@
 "AblFormatter.expressionFormatting": false}*/
 
 ASSIGN
-    CreditLimit += 1000 WHEN lVip
-    myCtr       += 1
+    iImaginationScope += 1000 WHEN lKindredSpirit
+    iBrooksideDreams  += 1
     .

@@ -6,7 +6,7 @@
 "AblFormatter.expressionFormatting": false}*/
 
 ASSIGN
-    aValues[1]           = 2
-    hBuffer:PRIVATE-DATA = "x"
-    cNames[iIndex + 1]   = "y"
+    dRedHairShades[1]               = 2
+    hWhiteWayOfDelight:PRIVATE-DATA = "apple blossoms"
+    cDryadsBubble[iChapter + 1]     = "Cordelia"
     .

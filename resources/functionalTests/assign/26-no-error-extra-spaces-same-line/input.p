@@ -5,4 +5,4 @@
 "AblFormatter.assignFormattingEndDotLocation": "Same",
 "AblFormatter.expressionFormatting": false}*/
 
-ASSIGN a = 1   bb = 2      NO-ERROR.
+ASSIGN iSlate = 1   iGilbertBlytheWinks = 2      NO-ERROR.

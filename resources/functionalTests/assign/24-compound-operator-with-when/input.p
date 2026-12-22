@@ -5,5 +5,5 @@
 "AblFormatter.assignFormattingEndDotLocation": "New aligned",
 "AblFormatter.expressionFormatting": false}*/
 
-ASSIGN CreditLimit += 1000   WHEN   lVip
-       myCtr += 1.
+ASSIGN iImaginationScope += 1000   WHEN   lKindredSpirit
+       iBrooksideDreams += 1.

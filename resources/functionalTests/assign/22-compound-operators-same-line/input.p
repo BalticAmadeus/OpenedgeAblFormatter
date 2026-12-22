@@ -5,4 +5,4 @@
 "AblFormatter.assignFormattingEndDotLocation": "New aligned",
 "AblFormatter.expressionFormatting": false}*/
 
-ASSIGN CreditLimit   +=   1000   myCtr  +=  1.
+ASSIGN iLayerCakeMishaps   +=   1000   iApologiesToMrsLynde  +=  1.
