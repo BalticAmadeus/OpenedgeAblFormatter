@@ -411,6 +411,23 @@
           "category": "Function Parameter",
           "description": "Align parameter types?"
         },
+        "AblFormatter.functionParameterFormattingParenthesesLocation": {
+          "order": 1602,
+          "type": "string",
+          "default": "Same",
+          "enum": [
+            "Same",
+            "New",
+            "Separate"
+          ],
+          "enumDescriptions": [
+            "The opening parenthesis stays after the name; parameters align after it.",
+            "The parameter list starts on a new line, indented one level, with the opening parenthesis in front of the first parameter.",
+            "The parameters are indented one level between parentheses on their own lines: the opening one after the name, the closing one at the start of the statement."
+          ],
+          "category": "Function Parameter",
+          "description": "Where should the parentheses of function and method parameter lists go?"
+        },
         "AblFormatter.arrayAccessFormatting": {
           "order": 1700,
           "type": "boolean",

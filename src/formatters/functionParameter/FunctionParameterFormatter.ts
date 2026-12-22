@@ -11,7 +11,10 @@ import {
     parentheses,
     SyntaxNodeType,
 } from "../../model/SyntaxNodeType";
-import { FunctionParameterSettings } from "./FunctionParameterSettings";
+import {
+    FunctionParameterSettings,
+    ParenthesesLocation,
+} from "./FunctionParameterSettings";
 import { IConfigurationManager } from "../../utils/IConfigurationManager";
 import { FormatterHelper } from "../../formatterFramework/FormatterHelper";
 
@@ -21,6 +24,11 @@ export class FunctionParameterFormatter
     implements IFormatter
 {
     public static readonly formatterLabel = "functionParameterFormatting";
+    private static readonly layoutStatements = new Set<string>([
+        SyntaxNodeType.FunctionStatement,
+        SyntaxNodeType.MethodStatement,
+        SyntaxNodeType.ConstructorStatement,
+    ]);
     private readonly settings: FunctionParameterSettings;
     private alignType = 0;
     private alignParameterType = 0;
@@ -28,17 +36,23 @@ export class FunctionParameterFormatter
     private alignParameters = 0;
     private typeTuningInCurrentParameter = false;
     private parameterModeInCurrentParameter = false;
+    private parenthesesLocation: ParenthesesLocation = "Same";
+    private statementIndentation = 0;
+    private parameterListIndentation = 0;
 
     public constructor(configurationManager: IConfigurationManager) {
         super(configurationManager);
         this.settings = new FunctionParameterSettings(configurationManager);
     }
 
+    // The parameters node is formatted itself. Its statement is matched too,
+    // because the whitespace in front of the opening parenthesis can lie
+    // outside the parameters node (see getParenthesisGapEdit).
     match(node: Readonly<SyntaxNode>): boolean {
-        if (node.type === SyntaxNodeType.Parameters) {
-            return true;
-        }
-        return false;
+        return (
+            node.type === SyntaxNodeType.Parameters ||
+            FunctionParameterFormatter.layoutStatements.has(node.type)
+        );
     }
 
     compare(node1: Readonly<SyntaxNode>, node2: Readonly<SyntaxNode>): boolean {
@@ -49,6 +63,10 @@ export class FunctionParameterFormatter
         node: Readonly<SyntaxNode>,
         fullText: Readonly<FullText>
     ): CodeEdit | CodeEdit[] | undefined {
+        if (node.type !== SyntaxNodeType.Parameters) {
+            return this.getParenthesisGapEdit(node, fullText);
+        }
+
         const oldText = FormatterHelper.getCurrentText(node, fullText);
         const numberOfFunctionParameters = node.children.filter(
             (child) => child.type === SyntaxNodeType.FunctionParameter
@@ -69,9 +87,145 @@ export class FunctionParameterFormatter
         }
 
         this.collectStructure(node, fullText);
+        this.parenthesesLocation = this.getParenthesesLocation(node.parent);
+        if (this.parenthesesLocation !== "Same") {
+            this.collectLayoutColumns(node, fullText);
+        }
         const newText = this.collectString(node, fullText);
         this.resetAlignmentValues();
         return this.getCodeEdit(node, oldText, newText, fullText);
+    }
+
+    // Only functions, methods and constructors get the "New" and "Separate"
+    // layouts. Property getters/setters and event signatures keep "Same".
+    private getParenthesesLocation(
+        statement: SyntaxNode | null
+    ): ParenthesesLocation {
+        if (
+            statement === null ||
+            !FunctionParameterFormatter.layoutStatements.has(statement.type)
+        ) {
+            return "Same";
+        }
+        return this.settings.parenthesesLocation();
+    }
+
+    // For "New" and "Separate" the parameter list is indented one level
+    // deeper than the statement it belongs to, instead of following the
+    // column of the opening parenthesis.
+    private collectLayoutColumns(
+        node: SyntaxNode,
+        fullText: Readonly<FullText>
+    ): void {
+        this.statementIndentation =
+            node.parent === null
+                ? 0
+                : FormatterHelper.getActualStatementIndentation(
+                      node.parent,
+                      fullText
+                  );
+        this.parameterListIndentation =
+            this.statementIndentation + this.settings.tabSize();
+        this.alignParameters =
+            this.parenthesesLocation === "New"
+                ? this.parameterListIndentation + 1
+                : this.parameterListIndentation;
+    }
+
+    private getParenthesisString(
+        node: SyntaxNode,
+        fullText: Readonly<FullText>
+    ): string {
+        const text = FormatterHelper.getCurrentText(node, fullText).trim();
+        const isLeft = node.type === SyntaxNodeType.LeftParenthesis;
+        const newLine = (indentation: number) =>
+            fullText.eolDelimiter + " ".repeat(Math.max(0, indentation));
+
+        switch (this.parenthesesLocation) {
+            case "New":
+                return isLeft
+                    ? newLine(this.parameterListIndentation) + text
+                    : text;
+            case "Separate":
+                return isLeft
+                    ? text + newLine(this.parameterListIndentation)
+                    : newLine(this.statementIndentation) + text;
+            default:
+                return text;
+        }
+    }
+
+    // The whitespace between the name and the opening parenthesis can lie
+    // outside the parameters node. "New" removes it, because the list now
+    // starts on its own line, and "Separate" turns a line break there into a
+    // single space, so the opening parenthesis follows the name.
+    //
+    // This runs when the statement is visited, after its parameters node has
+    // been formatted. The edit must lie inside the visited node: the engine
+    // walks the tree with a cursor created before any edit, and an edit in
+    // front of the node the cursor is on leaves every later position
+    // shifted. Later formatters then read the wrong text, and tree-sitter's
+    // previousSibling can loop forever.
+    private getParenthesisGapEdit(
+        statement: SyntaxNode,
+        fullText: Readonly<FullText>
+    ): CodeEdit | undefined {
+        const location = this.settings.parenthesesLocation();
+        const parameters = statement.children.find(
+            (child) => child.type === SyntaxNodeType.Parameters
+        );
+        const previous = parameters?.previousSibling;
+        if (
+            location === "Same" ||
+            parameters === undefined ||
+            previous === null ||
+            previous === undefined
+        ) {
+            return undefined;
+        }
+
+        const gap = fullText.text.slice(previous.endIndex, parameters.startIndex);
+        if (gap.trim().length !== 0) {
+            return undefined;
+        }
+
+        const parametersText = FormatterHelper.getCurrentText(
+            parameters,
+            fullText
+        );
+        const startsWithLineBreak = /^[ \t]*\r?\n/.test(parametersText);
+        const lineBreakAfterParenthesis = /^\s*\([ \t]*\r?\n/.test(
+            parametersText
+        );
+
+        let replacement = gap;
+        if (location === "New" && startsWithLineBreak) {
+            replacement = "";
+        } else if (
+            location === "Separate" &&
+            lineBreakAfterParenthesis &&
+            /[\r\n]/.test(gap)
+        ) {
+            replacement = " ";
+        }
+        if (replacement === gap) {
+            return undefined;
+        }
+
+        return {
+            text: replacement,
+            edit: {
+                startIndex: previous.endIndex,
+                oldEndIndex: parameters.startIndex,
+                startPosition: previous.endPosition,
+                oldEndPosition: parameters.startPosition,
+                newEndIndex: previous.endIndex + replacement.length,
+                newEndPosition: {
+                    row: previous.endPosition.row,
+                    column: previous.endPosition.column + replacement.length,
+                },
+            },
+        };
     }
 
     private collectString(
@@ -136,10 +290,7 @@ export class FunctionParameterFormatter
         let newString = "";
         switch (node.type) {
             case parentheses.hasFancy(node.type, ""):
-                newString = FormatterHelper.getCurrentText(
-                    node,
-                    fullText
-                ).trim();
+                newString = this.getParenthesisString(node, fullText);
                 break;
             case SyntaxNodeType.FunctionParameter:
                 newString = this.collectParameterString(node, fullText);
@@ -318,5 +469,7 @@ export class FunctionParameterFormatter
         this.alignParameterType = 0;
         this.alignParameterMode = 0;
         this.alignParameters = 0;
+        this.statementIndentation = 0;
+        this.parameterListIndentation = 0;
     }
 }
