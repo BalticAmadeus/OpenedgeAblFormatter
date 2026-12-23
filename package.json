@@ -508,7 +508,7 @@
     "test-ast-metamorphic": "node ./out/test-ast/runTest.js --metamorphic",
     "test-idempotency": "node ./out/test-idempotency/runTest.js",
     "test-compilation": "npm run compile && node ./out/test-compilation/runTest.js",
-    "get-ade-test": "git clone https://github.com/progress/ADE.git resources/ade",
+    "get-ade-test": "git clone -c core.autocrlf=false https://github.com/progress/ADE.git resources/ade",
     "build-cli-base": "esbuild ./src/cli/cli.ts --bundle --outfile=out/cli/cli.js --format=cjs --platform=node --alias:vscode=./src/cli/vscode-stub.js",
     "copy-cli-wasm": "copyfiles -u 2 ./node_modules/web-tree-sitter/*.wasm out/cli",
     "build-cli": "npm run build-cli-base && npm run copy-wasm && npm run copy-cli-wasm",

@@ -166,16 +166,13 @@ export function logKnownFailures(
 
 export function getSettingsOverride(forPreview?: boolean): string {
     const basePath = forPreview ? getExtensionResourcePath() : extensionDevelopmentPath;
-    return (
-        "/* formatterSettingsOverride */\n/*" +
-        readFile(
-            join(
-                basePath,
-                "resources/stabilityTests/.vscode/settings.json"
-            )
-        ) +
-        "*/\n"
-    );
+    // Always LF: a Windows checkout gives settings.json CRLF endings, and
+    // one CRLF in the header would make the whole input format as CRLF
+    // while the ADE sources (cloned with LF) and the CI runner use LF.
+    const settings = readFile(
+        join(basePath, "resources/stabilityTests/.vscode/settings.json")
+    ).replaceAll("\r\n", "\n");
+    return "/* formatterSettingsOverride */\n/*" + settings + "*/\n";
 }
 
 // Shared setup function
