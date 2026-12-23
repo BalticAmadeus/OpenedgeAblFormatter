@@ -15,24 +15,19 @@ on:
 jobs:
     test:
         strategy:
-            fail-fast: false
             matrix:
-                os: [ubuntu-latest, windows-latest]
+                os: [ubuntu-latest, windows-latest, macos-latest]
         env:
             VSCODE_VERSION: "1.109.5"
-            # CLI Regression has its own workflow (cli-regression.yml).
-            TEST_GREP: "CLI Regression"
-            TEST_GREP_INVERT: "1"
         runs-on: ${{ matrix.os }}
         steps:
             - name: Checkout
-              uses: actions/checkout@v5
+              uses: actions/checkout@v4
 
             - name: Install Node.js
-              uses: actions/setup-node@v5
+              uses: actions/setup-node@v4
               with:
-                  node-version: 24.x
-                  cache: npm
+                  node-version: 20.x
 
             - run: npm ci
 
@@ -49,32 +44,6 @@ jobs:
               run: npm test
               if: runner.os != 'Linux'
 
-    # macOS runs on its own so a slow runner queue doesn't block other jobs.
-    # Nothing depends on it; merging into develop is gated by making
-    # "test-macos" a required status check in branch protection.
-    test-macos:
-        env:
-            VSCODE_VERSION: "1.109.5"
-            # CLI Regression has its own workflow (cli-regression.yml).
-            TEST_GREP: "CLI Regression"
-            TEST_GREP_INVERT: "1"
-        runs-on: macos-latest
-        timeout-minutes: 30
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v5
-
-            - name: Install Node.js
-              uses: actions/setup-node@v5
-              with:
-                  node-version: 24.x
-                  cache: npm
-
-            - run: npm ci
-
-            - name: Run Tests
-              run: npm test
-
     symbol-test:
         needs: test # Runs only if 'test' job is successful
         env:
@@ -82,13 +51,12 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
-              uses: actions/checkout@v5
+              uses: actions/checkout@v4
 
             - name: Install Node.js
-              uses: actions/setup-node@v5
+              uses: actions/setup-node@v4
               with:
-                  node-version: 24.x
-                  cache: npm
+                  node-version: 20.x
 
             - run: npm ci
 
@@ -119,13 +87,12 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
-              uses: actions/checkout@v5
+              uses: actions/checkout@v4
 
             - name: Install Node.js
-              uses: actions/setup-node@v5
+              uses: actions/setup-node@v4
               with:
-                  node-version: 24.x
-                  cache: npm
+                  node-version: 20.x
 
             - run: npm ci
 

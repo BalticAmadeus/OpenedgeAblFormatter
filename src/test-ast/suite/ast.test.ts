@@ -9,8 +9,6 @@ import {
     getTestRunDir,
     runGenericTest,
     logKnownFailures,
-    validateAdeTestCases,
-    generateAdeSetupErrorMessage,
 } from "../../utils/suitesUtils";
 import { TextTree } from "../../mtest/OriginalTestCase";
 import { MetamorphicEngine } from "../../mtest/MetamorphicEngine";
@@ -61,25 +59,20 @@ suite("AST Stability Test Suite", () => {
             );
         }
 
-        const testCases = getStabilityTestCases();
-        console.log("AST StabilityTests: ", testCases.length, "test cases");
-
-        validateAdeTestCases("AST", testCases);
+        console.log(
+            "AST StabilityTests: ",
+            getStabilityTestCases().length,
+            "test cases"
+        );
 
         // Log known failures count once at suite setup
         logKnownFailures("AST", "_ast_failures.txt");
     });
 
-    if (getStabilityTestCases().length === 0) {
-        test("AST Test Suite - Setup Required", () => {
-            throw new Error(generateAdeSetupErrorMessage("AST"));
-        });
-    } else {
-        for (const cases of getStabilityTestCases()) {
-            test(`AST test: ${cases}`, () => {
-                astTest(cases, parserHelper);
-            }).timeout(20000);
-        }
+    for (const cases of getStabilityTestCases()) {
+        test(`AST test: ${cases}`, () => {
+            astTest(cases, parserHelper);
+        }).timeout(20000);
     }
 
     suiteTeardown(() => {

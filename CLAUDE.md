@@ -6,10 +6,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 OpenEdge ABL Formatter is a VS Code extension that formats Progress OpenEdge ABL code using tree-sitter for AST parsing. Published on the VS Code Marketplace by Baltic Amadeus.
 
-## ⚠️ Before touching formatter code
-
-Read [AGENTS.md](AGENTS.md) first — especially the parser-first triage rule. This extension has no lexer of its own; if a bug turns out to be a wrong AST from the vendored tree-sitter grammar, the fix belongs upstream, not as a workaround in `src/formatters/`.
-
 ## Commands
 
 **Build:**
@@ -31,8 +27,6 @@ npm test                    # Functional tests (Mocha)
 npm run test-w-metamorphic  # Functional + metamorphic property tests
 npm run test-ast            # AST validation tests (requires ADE repo)
 npm run test-compilation    # Compilation/compatibility tests
-npm run test-cli-regression # Only the CLI Regression suite (builds the CLI bundle first)
-npm run build-cli           # Bundle the standalone CLI to out/cli/cli.js (npm test does this too)
 ```
 
 To run a single test file after building:
@@ -73,7 +67,6 @@ This two-pass design prevents unexpected line wrapping during indentation adjust
 ### Supporting Layers
 - **`src/parser/`** — `AblParserHelper` wraps web-tree-sitter; manages WASM loading and file parsing
 - **`src/providers/`** — VS Code API adapters: `AblFormatterProvider` (formatting), `AblDebugHoverProvider` (debug overlay), `DebugManager`
-- **`src/cli/`** — standalone `abl-format` CLI (see `CLI.md`); runs the same `FormattingEngine` outside VS Code. Note: `npm run compile` overwrites the bundled `out/cli/cli.js` with unbundled tsc output — re-run `npm run build-cli` before invoking the CLI directly.
 - **`src/utils/ConfigurationManager`** — merges VS Code workspace settings with per-file overrides
 - **`src/mtest/`** — `MetamorphicEngine` runs property-based tests at runtime (idempotency, commutativity)
 - **`src/model/`** — shared data structures (`CodeEdit`, `FullText`, `ParseResult`, `EOL`)

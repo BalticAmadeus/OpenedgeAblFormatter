@@ -6,10 +6,7 @@ export async function run(): Promise<void> {
 	// Create the mocha test
 	const mocha = new Mocha({
 		ui: 'tdd',
-		color: true,
-		grep: process.env.TEST_GREP,
-		// CI sets TEST_GREP_INVERT=1 to skip a suite that has its own job.
-		invert: process.env.TEST_GREP_INVERT === '1'
+		color: true
 	});
 
 	const testsRoot = path.resolve(__dirname, '..');
