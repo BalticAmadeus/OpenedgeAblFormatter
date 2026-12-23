@@ -58,11 +58,7 @@ export function runGenericTest<TResult>(
         return;
     }
 
-    const nameWithRelativePath = name.startsWith(stabilityTestDir)
-        ? name.slice(stabilityTestDir.length + 1)
-        : name;
-
-    const fileName = nameWithRelativePath.replaceAll(/[\s/\\:*?"<>|]+/g, "_");
+    const fileName = getTestCaseFileName(name);
     const knownFailures = getKnownFailures(config.knownFailuresFile);
     const currentTestRunDir = getTestRunDir(config.testType + "Tests");
 
@@ -134,6 +130,16 @@ export const testRunTimestamp = new Date()
     .replaceAll(/[:.T-]/g, "_")
     .substring(0, 19);
 
+// Key a test case is recorded under in the known-failures files: its path
+// relative to resources/ade, so the lists match on every machine.
+export function getTestCaseFileName(name: string): string {
+    const nameWithRelativePath = name.startsWith(stabilityTestDir)
+        ? name.slice(stabilityTestDir.length + 1)
+        : name;
+
+    return nameWithRelativePath.replaceAll(/[\s/\\:*?"<>|]+/g, "_");
+}
+
 export function getTestRunDir(testType: string): string {
     const baseDir = getTestResultsDir(testType);
     return join(baseDir, testRunTimestamp);
@@ -160,16 +166,13 @@ export function logKnownFailures(
 
 export function getSettingsOverride(forPreview?: boolean): string {
     const basePath = forPreview ? getExtensionResourcePath() : extensionDevelopmentPath;
-    return (
-        "/* formatterSettingsOverride */\n/*" +
-        readFile(
-            join(
-                basePath,
-                "resources/stabilityTests/.vscode/settings.json"
-            )
-        ) +
-        "*/\n"
-    );
+    // Always LF: a Windows checkout gives settings.json CRLF endings, and
+    // one CRLF in the header would make the whole input format as CRLF
+    // while the ADE sources (cloned with LF) and the CI runner use LF.
+    const settings = readFile(
+        join(basePath, "resources/stabilityTests/.vscode/settings.json")
+    ).replaceAll("\r\n", "\n");
+    return "/* formatterSettingsOverride */\n/*" + settings + "*/\n";
 }
 
 // Shared setup function
@@ -271,7 +274,11 @@ export function getFailedTestCases(filePath: string, file: string): string[] {
 
     // Read the file and split lines into an array
     const data = fs.readFileSync(failedFilePath, "utf8");
-    const failures = data.split("\n").filter((line) => line.trim() !== "");
+    // Trim each line: a Windows checkout has CRLF line endings.
+    const failures = data
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line !== "");
 
     return failures;
 }

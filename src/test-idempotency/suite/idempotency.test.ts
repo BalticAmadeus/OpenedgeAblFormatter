@@ -10,6 +10,7 @@ import {
     getInput,
     getSettingsOverride,
     getStabilityTestCases,
+    getTestCaseFileName,
     getTestRunDir,
     logKnownFailures,
     setupParserHelper,
@@ -64,15 +65,18 @@ function idempotencyTest(name: string, parserHelper: AblParserHelper): void {
         path.join(extensionDevelopmentPath, "resources/stabilityTests"),
         resultFailuresFile,
     );
-    const fileName = name.replaceAll(/[\s/\\:*?"<>|]+/g, "_");
+    const fileName = getTestCaseFileName(name);
     const baseInput = getSettingsOverride(true) + getInput(name);
 
-    let previousResult = baseInput;
-    writePassResult(testRunDir, fileName, 0, previousResult);
+    // Pass 0 is the raw input and pass 1 the first formatting. Formatting
+    // is expected to change the raw input, so comparisons start at pass 2:
+    // each pass must equal the one before it.
+    const passResults = [baseInput, format(baseInput, name, parserHelper)];
 
-    for (let iteration = 1; iteration <= idempotencyRuns; iteration++) {
+    for (let iteration = 2; iteration <= idempotencyRuns; iteration++) {
+        const previousResult = passResults[iteration - 1];
         const currentResult = format(previousResult, name, parserHelper);
-        writePassResult(testRunDir, fileName, iteration, currentResult);
+        passResults.push(currentResult);
 
         if (currentResult !== previousResult) {
             if (knownFailures.includes(fileName)) {
@@ -80,6 +84,9 @@ function idempotencyTest(name: string, parserHelper: AblParserHelper): void {
                 return;
             }
 
+            passResults.forEach((resultText, pass) =>
+                writePassResult(testRunDir, fileName, pass, resultText),
+            );
             addFailedTestCase(testRunDir, resultFailuresFile, fileName);
             assert.fail(
                 [
@@ -95,8 +102,6 @@ function idempotencyTest(name: string, parserHelper: AblParserHelper): void {
                 ].join("\n"),
             );
         }
-
-        previousResult = currentResult;
     }
 
     if (knownFailures.includes(fileName)) {
