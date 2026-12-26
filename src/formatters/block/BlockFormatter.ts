@@ -10,7 +10,7 @@ import { IConfigurationManager } from "../../utils/IConfigurationManager";
 import { BlockSettings } from "./BlockSettings";
 
 @RegisterFormatter
-export class BlockFormater extends AFormatter implements IFormatter {
+export class BlockFormatter extends AFormatter implements IFormatter {
     public static readonly formatterLabel = "blockFormatting";
     private readonly settings: BlockSettings;
 

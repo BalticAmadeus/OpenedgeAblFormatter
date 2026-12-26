@@ -5,7 +5,7 @@ import { CodeEdit } from "../../model/CodeEdit";
 import { FullText } from "../../model/FullText";
 import { AFormatter } from "../AFormatter";
 import { SyntaxNodeType } from "../../model/SyntaxNodeType";
-import { VariableDefinitionSettings } from "./VariableAssignmentSettings";
+import { VariableAssignmentSettings } from "./VariableAssignmentSettings";
 import { IConfigurationManager } from "../../utils/IConfigurationManager";
 import { FormatterHelper } from "../../formatterFramework/FormatterHelper";
 
@@ -15,12 +15,12 @@ export class VariableAssignmentFormatter
     implements IFormatter
 {
     public static readonly formatterLabel = "variableAssignmentFormatting";
-    private readonly settings: VariableDefinitionSettings;
+    private readonly settings: VariableAssignmentSettings;
     private startOfAssignment = false;
 
     public constructor(configurationManager: IConfigurationManager) {
         super(configurationManager);
-        this.settings = new VariableDefinitionSettings(configurationManager);
+        this.settings = new VariableAssignmentSettings(configurationManager);
     }
 
     match(node: Readonly<SyntaxNode>): boolean {

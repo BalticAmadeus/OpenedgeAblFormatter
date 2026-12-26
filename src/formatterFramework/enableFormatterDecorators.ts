@@ -1,5 +1,5 @@
 import { AssignFormatter } from "../formatters/assign/AssignFormatter";
-import { BlockFormater } from "../formatters/block/BlockFormatter";
+import { BlockFormatter } from "../formatters/block/BlockFormatter";
 import { IfFormatter } from "../formatters/if/IfFormatter";
 import { UsingFormatter } from "../formatters/using/UsingFormatter";
 import { CaseFormatter } from "../formatters/case/CaseFormatter";
@@ -22,7 +22,7 @@ import { FormFormatter } from "../formatters/form/FormFormatter";
 // needed just for enabling decorators. Decorators does not work if there is no usage of a class in the reachable code
 export function enableFormatterDecorators(): void {
     AssignFormatter;
-    BlockFormater;
+    BlockFormatter;
     BodyFormatter;
     IfFormatter;
     UsingFormatter;
