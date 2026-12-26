@@ -185,7 +185,7 @@ function functionalTest(name: string): void {
     enableFormatterDecorators();
 
     // Apply default test settings - these will be used unless overridden by formatterSettingsOverride comment
-    configManager.setOverridingSettings(defaultTestSettings);
+    configManager.setBaseOverridingSettings(defaultTestSettings);
 
     const inputText = getInput(name);
 
@@ -319,7 +319,7 @@ function treeSitterTest(name: string): void {
     enableFormatterDecorators();
 
     // Apply default test settings
-    ConfigurationManager.getInstance().setOverridingSettings(defaultTestSettings);
+    ConfigurationManager.getInstance().setBaseOverridingSettings(defaultTestSettings);
 
     const errorText = getError(name);
     const errors = parseAndCheckForErrors(errorText, name);

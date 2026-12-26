@@ -8,7 +8,7 @@ export class EnumSettings extends ASettings {
 
     public endDotNewLine() {
         return (
-            this.configurationManager.get("assignFormattingEndDotLocation") ===
+            this.configurationManager.get("enumFormattingEndDotLocation") ===
             "New"
         );
     }
