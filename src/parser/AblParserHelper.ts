@@ -8,7 +8,6 @@ import { SyntaxNodeType } from "../model/SyntaxNodeType";
 
 export class AblParserHelper implements IParserHelper {
     private parser = new Parser();
-    private trees = new Map<string, Parser.Tree>();
     private ablLanguagePromise: Promise<Parser.Language>;
     private debugManager: IDebugManager;
 

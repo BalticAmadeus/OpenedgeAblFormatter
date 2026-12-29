@@ -1,5 +1,6 @@
 import * as path from "path";
 import { runTests } from "@vscode/test-electron";
+import { TEST_VSCODE_VERSION } from "../test/testVsCodeVersion";
 
 async function main() {
     try {
@@ -13,7 +14,7 @@ async function main() {
 
         // Pin VS Code version from env to avoid downloading latest, which can break
         // macOS arm64 by resolving to an Electron path that doesn't exist at the expected location.
-        const vscodeVersion = process.env.VSCODE_VERSION || "1.109.5";
+        const vscodeVersion = TEST_VSCODE_VERSION;
         console.log("Running Compilation Tests...");
         console.log(`VS Code version: ${vscodeVersion}`);
         console.log(`Extension Development Path: ${extensionDevelopmentPath}`);

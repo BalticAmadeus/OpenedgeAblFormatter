@@ -9,6 +9,135 @@ type ParentState = {
 };
 
 export class FormatterHelper {
+    public static readonly anyEolRegex = /\r\n|\n|\r/;
+
+    /**
+     * Node whose indentation a DO block should follow: the IF, CASE branch or
+     * ELSE / ELSE IF owner for a DO block attached to one, otherwise the node.
+     */
+    public static getParentIndentationSourceNode(node: SyntaxNode): SyntaxNode {
+        if (
+            node.type === SyntaxNodeType.DoBlock &&
+            node.parent?.type === SyntaxNodeType.IfStatement
+        ) {
+            return node.parent;
+        } else if (
+            node.type === SyntaxNodeType.DoBlock &&
+            (node.parent?.type === SyntaxNodeType.CaseWhenBranch ||
+                node.parent?.type === SyntaxNodeType.CaseOtherwiseBranch)
+        ) {
+            return node.parent;
+        } else if (
+            node.type === SyntaxNodeType.DoBlock &&
+            (node.parent?.type === SyntaxNodeType.ElseIfStatement ||
+                node.parent?.type === SyntaxNodeType.ElseStatement)
+        ) {
+            if (node.parent.parent === null) {
+                return node.parent;
+            }
+
+            return node.parent.parent;
+        }
+        return node;
+    }
+
+    /**
+     * Formats a comment inside an IF or CASE statement: an inline comment stays
+     * on its line after one space; a standalone comment keeps its own line and
+     * its lines are re-indented to the comment's indentation.
+     */
+    public static formatComment(node: SyntaxNode, fullText: FullText): string {
+        const commentText = FormatterHelper.getCurrentText(node, fullText);
+
+        let isInline = false;
+        const prevSibling = node.previousSibling;
+        if (prevSibling) {
+            const between = fullText.text.substring(
+                prevSibling.endIndex,
+                node.startIndex
+            );
+            if (!FormatterHelper.anyEolRegex.test(between)) {
+                isInline = true;
+            }
+        }
+
+        if (isInline) {
+            return " " + commentText.trim();
+        } else {
+            const commentStart = node.startIndex;
+            const lineStart = FormatterHelper.findLineStart(
+                fullText.text,
+                commentStart
+            );
+            const indentMatch = fullText.text
+                .substring(lineStart, commentStart)
+                .match(/^\s*/);
+            const baseIndent = indentMatch ? indentMatch[0] : "";
+
+            const lines = commentText.split(FormatterHelper.anyEolRegex);
+            let result = "";
+            lines.forEach((line) => {
+                let outLine = line;
+                if (line.trim().length > 0 && !line.startsWith(baseIndent)) {
+                    outLine = baseIndent + line.trimStart();
+                }
+                result += fullText.eolDelimiter + outLine.trimEnd();
+            });
+            return result;
+        }
+    }
+
+    /** True when the node directly follows a comment that ends its own line. */
+    public static isAfterStandaloneComment(
+        node: SyntaxNode,
+        fullText: FullText
+    ): boolean {
+        const prevSibling = node.previousSibling;
+        if (prevSibling && prevSibling.type === SyntaxNodeType.Comment) {
+            const between = fullText.text.substring(
+                prevSibling.endIndex,
+                node.startIndex
+            );
+            return FormatterHelper.anyEolRegex.test(between);
+        }
+        return false;
+    }
+
+    /**
+     * Joins the children of a type-tuning node with single spaces; ERROR
+     * children are passed through unchanged.
+     */
+    public static collectTypeTuningString(
+        node: SyntaxNode,
+        fullText: Readonly<FullText>
+    ): string {
+        let resultString = "";
+        node.children.forEach((child) => {
+            resultString = resultString.concat(
+                FormatterHelper.getTypeTuningString(child, fullText)
+            );
+        });
+        return resultString;
+    }
+
+    private static getTypeTuningString(
+        node: SyntaxNode,
+        fullText: Readonly<FullText>
+    ): string {
+        let newString = "";
+        const text = FormatterHelper.getCurrentText(node, fullText).trim();
+        switch (node.type) {
+            // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
+            case SyntaxNodeType.Error:
+                newString = FormatterHelper.getCurrentText(node, fullText);
+                break;
+            default:
+                newString = text.length === 0 ? "" : " " + text;
+                break;
+        }
+        return newString;
+    }
+
     public static getActualTextIndentation(
         input: string,
         fullText: FullText

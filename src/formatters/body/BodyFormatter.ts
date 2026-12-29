@@ -62,7 +62,7 @@ export class BodyFormatter extends AFormatter implements IFormatter {
         }
 
         const parentIndentation = FormatterHelper.getActualStatementIndentation(
-            this.getParentIndentationSourceNode(parent),
+            FormatterHelper.getParentIndentationSourceNode(parent),
             fullText
         );
 
@@ -197,33 +197,6 @@ export class BodyFormatter extends AFormatter implements IFormatter {
 
         // Join the lines back into a single string
         return lines.join(fullText.eolDelimiter);
-    }
-
-    //refactor
-    private getParentIndentationSourceNode(node: SyntaxNode): SyntaxNode {
-        if (
-            node.type === SyntaxNodeType.DoBlock &&
-            node.parent?.type === SyntaxNodeType.IfStatement
-        ) {
-            return node.parent;
-        } else if (
-            node.type === SyntaxNodeType.DoBlock &&
-            (node.parent?.type === SyntaxNodeType.CaseWhenBranch ||
-                node.parent?.type === SyntaxNodeType.CaseOtherwiseBranch)
-        ) {
-            return node.parent;
-        } else if (
-            node.type === SyntaxNodeType.DoBlock &&
-            (node.parent?.type === SyntaxNodeType.ElseIfStatement ||
-                node.parent?.type === SyntaxNodeType.ElseStatement)
-        ) {
-            if (node.parent.parent === null) {
-                return node.parent;
-            }
-
-            return node.parent.parent;
-        }
-        return node;
     }
 
 }

@@ -251,7 +251,7 @@ export class FunctionParameterFormatter
                 break;
             }
             case SyntaxNodeType.TypeTuning:
-                newString = this.collectTypeTuningString(node, fullText);
+                newString = FormatterHelper.collectTypeTuningString(node, fullText);
                 break;
             case parameterTypes.hasFancy(node.type, ""): {
                 const text = FormatterHelper.getCurrentText(
@@ -278,37 +278,6 @@ export class FunctionParameterFormatter
                 newString = text.length === 0 ? "" : " " + text;
                 break;
             }
-        }
-        return newString;
-    }
-
-    private collectTypeTuningString(
-        node: SyntaxNode,
-        fullText: Readonly<FullText>
-    ): string {
-        let resultString = "";
-        node.children.forEach((child) => {
-            resultString = resultString.concat(
-                this.getTypeTuningString(child, fullText)
-            );
-        });
-        return resultString;
-    }
-
-    private getTypeTuningString(
-        node: SyntaxNode,
-        fullText: Readonly<FullText>
-    ): string {
-        let newString = "";
-        const text = FormatterHelper.getCurrentText(node, fullText).trim();
-        switch (node.type) {
-            // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
-            case SyntaxNodeType.Error:
-                newString = FormatterHelper.getCurrentText(node, fullText);
-                break;
-            default:
-                newString = text.length === 0 ? "" : " " + text;
-                break;
         }
         return newString;
     }

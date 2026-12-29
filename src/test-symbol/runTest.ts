@@ -1,6 +1,7 @@
 import * as path from "path";
 
 import { runTests } from "@vscode/test-electron";
+import { TEST_VSCODE_VERSION } from "../test/testVsCodeVersion";
 
 async function main() {
     try {
@@ -16,7 +17,7 @@ async function main() {
         await runTests({
             extensionDevelopmentPath,
             extensionTestsPath: extensionTestsPath,
-            version: process.env.VSCODE_VERSION || "1.109.5", //TODO: change to 'stable'. this is workaround for the pipeline issue, probably at some point MS will fix it and we'll be able to switch back to the latest
+            version: TEST_VSCODE_VERSION,
         });
     } catch (err) {
         console.error("\n❌ Failed to run symbol tests");

@@ -34,7 +34,7 @@ export class FindFormatter extends AFormatter implements IFormatter {
         node: Readonly<SyntaxNode>,
         fullText: Readonly<FullText>
     ): CodeEdit | CodeEdit[] | undefined {
-        this.collectCaseStructure(node, fullText);
+        this.collectFindStructure(node, fullText);
         return this.getCodeEdit(
             node,
             FormatterHelper.getCurrentText(node, fullText),
@@ -43,7 +43,7 @@ export class FindFormatter extends AFormatter implements IFormatter {
         );
     }
 
-    private collectCaseStructure(
+    private collectFindStructure(
         node: SyntaxNode,
         fullText: Readonly<FullText>
     ) {
