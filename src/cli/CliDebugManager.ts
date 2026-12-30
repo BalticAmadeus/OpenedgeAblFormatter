@@ -1,5 +1,5 @@
 import { IDebugManager } from "../providers/IDebugManager";
-import { Tree } from "web-tree-sitter";
+import { SyntaxNode, Tree } from "web-tree-sitter";
 import { SyntaxNodeType } from "../model/SyntaxNodeType";
 
 /**
@@ -20,7 +20,7 @@ export class CliDebugManager implements IDebugManager {
     }
 
     public handleErrors(tree: Tree): void {
-        this.parseErrorCount = this.countErrorNodes(tree.rootNode, true);
+        this.parseErrorCount = countParseErrors(tree.rootNode);
     }
 
     public handleErrorRanges(ranges: any[]): void {
@@ -48,21 +48,23 @@ export class CliDebugManager implements IDebugManager {
     public disableExtension(): void {
         console.error("Extension disabled");
     }
+}
 
-    private countErrorNodes(node: any, isRoot: boolean): number {
-        let errorCount = 0;
+/**
+ * Counts real parse failures. A node typed ERROR whose text is the ABL
+ * `ERROR` keyword (`RETURN ERROR.`) is valid code, as in AblParserHelper.
+ */
+export function countParseErrors(node: SyntaxNode, isRoot = true): number {
+    let errorCount =
+        !isRoot &&
+        node.type === SyntaxNodeType.Error &&
+        node.text.trim() !== "ERROR"
+            ? 1
+            : 0;
 
-        if (
-            !isRoot &&
-            node.type === SyntaxNodeType.Error
-        ) {
-            errorCount += 1;
-        }
-
-        for (const child of node.children) {
-            errorCount += this.countErrorNodes(child, false);
-        }
-
-        return errorCount;
+    for (const child of node.children) {
+        errorCount += countParseErrors(child, false);
     }
+
+    return errorCount;
 }

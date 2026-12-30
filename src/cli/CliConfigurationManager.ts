@@ -2,6 +2,8 @@ import { IConfigurationManager } from "../utils/IConfigurationManager";
 import * as fs from "fs";
 import * as path from "path";
 
+export const CONFIG_FILE_NAME = ".ablformatter.json";
+
 /**
  * CLI Configuration Manager - reads settings from .ablformatter.json or command-line overrides
  */
@@ -13,54 +15,92 @@ export class CliConfigurationManager implements IConfigurationManager {
         // Set defaults for all formatters
         this.initializeDefaults();
 
-        // Load from config file if provided
         if (configFilePath) {
-            if (!fs.existsSync(configFilePath)) {
-                // A mistyped --config path must not fail silently: without this,
-                // the CLI falls back to defaults with no indication the
-                // requested settings were never applied.
-                console.warn(
-                    `Warning: Config file not found: ${configFilePath}. Using default settings.`
-                );
-            } else {
-                try {
-                    const configContent = fs.readFileSync(configFilePath, "utf-8");
-                    const fileSettings = JSON.parse(configContent);
-                    this.merge(fileSettings);
-                } catch (error) {
-                    console.warn(`Warning: Could not parse config file: ${error}`);
-                }
-            }
+            this.merge(CliConfigurationManager.readConfigFile(configFilePath));
         }
 
-        // Apply command-line overrides
         if (overrides) {
             this.merge(overrides);
+        }
+
+        const tabSize = this.settings["AblFormatter.tabSize"];
+        if (tabSize !== undefined) {
+            this.tabSize = CliConfigurationManager.parseTabSize(tabSize);
         }
     }
 
     /**
-     * Config files may use bare keys ("arrayAccessFormatting") while file-level
-     * overrides use prefixed ones ("AblFormatter.arrayAccessFormatting").
-     * Store one canonical (prefixed) form so the later source always wins;
-     * otherwise a bare key from --config shadowed every in-file override.
+     * Settings may be written with or without the "AblFormatter." prefix.
+     * Store one canonical key so a later source (e.g. a
+     * formatterSettingsOverride comment) always overrides an earlier one,
+     * whichever spelling each used.
      */
+    private static normalizeKey(key: string): string {
+        return key.includes(".") ? key : `AblFormatter.${key}`;
+    }
+
     private merge(settings: Record<string, any>): void {
         for (const [key, value] of Object.entries(settings)) {
-            const canonical = key.includes(".") ? key : `AblFormatter.${key}`;
-            this.settings[canonical] = value;
+            this.settings[CliConfigurationManager.normalizeKey(key)] = value;
+        }
+    }
+
+    /**
+     * A missing or invalid config must fail the run: falling back to defaults
+     * would make `--check` pass or fail against settings nobody asked for.
+     */
+    public static readConfigFile(configFilePath: string): Record<string, any> {
+        if (!fs.existsSync(configFilePath)) {
+            throw new Error(`Config file not found: ${configFilePath}`);
+        }
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(fs.readFileSync(configFilePath, "utf-8"));
+        } catch (error) {
+            throw new Error(
+                `Could not parse config file ${configFilePath}: ${error instanceof Error ? error.message : error}`
+            );
+        }
+        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new Error(`Config file must contain a JSON object: ${configFilePath}`);
+        }
+        return parsed as Record<string, any>;
+    }
+
+    public static parseTabSize(value: unknown): number {
+        const tabSize = typeof value === "string" ? Number(value) : value;
+        if (typeof tabSize !== "number" || !Number.isInteger(tabSize) || tabSize < 1 || tabSize > 16) {
+            throw new Error(`Invalid tabSize: ${String(value)} (expected an integer from 1 to 16)`);
+        }
+        return tabSize;
+    }
+
+    /** Nearest .ablformatter.json in startDir or any parent directory. */
+    public static findConfigFile(startDir: string): string | undefined {
+        let dir = path.resolve(startDir);
+        while (true) {
+            const candidate = path.join(dir, CONFIG_FILE_NAME);
+            if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+                return candidate;
+            }
+            const parent = path.dirname(dir);
+            if (parent === dir) {
+                return undefined;
+            }
+            dir = parent;
         }
     }
 
     private initializeDefaults(): void {
         this.settings = {
-            "AblFormatter.expandCompactCode": true,
             "AblFormatter.assignFormatting": true,
             "AblFormatter.assignFormattingAssignLocation": "New",
             "AblFormatter.assignFormattingAlignRightExpression": "Yes",
             "AblFormatter.assignFormattingEndDotLocation": "New aligned",
             "AblFormatter.findFormatting": true,
+            "AblFormatter.findFormattingWhereLocation": "Same",
             "AblFormatter.forFormatting": true,
+            "AblFormatter.forFormattingWhereLocation": "Same",
             "AblFormatter.caseFormatting": true,
             "AblFormatter.caseFormattingThenLocation": "Same",
             "AblFormatter.caseFormattingDoLocation": "Same",
@@ -87,8 +127,6 @@ export class CliConfigurationManager implements IConfigurationManager {
             "AblFormatter.functionParameterFormattingAlignParameterTypes": "Yes",
             "AblFormatter.arrayAccessFormatting": true,
             "AblFormatter.arrayAccessFormattingAddSpaceAfterComma": "Yes",
-            "AblFormatter.argumentsFormatting": true,
-            "AblFormatter.argumentsFormattingAddSpaceAfterComma": "Yes",
             "AblFormatter.expressionFormatting": true,
             "AblFormatter.expressionFormattingLogicalLocation": "New",
             "AblFormatter.statementFormatting": true,
@@ -100,15 +138,7 @@ export class CliConfigurationManager implements IConfigurationManager {
     }
 
     public get(name: string): any {
-        const prefixedName = name.startsWith("AblFormatter.")
-            ? name
-            : `AblFormatter.${name}`;
-
-        if (this.settings[name] !== undefined) {
-            return this.settings[name];
-        }
-
-        return this.settings[prefixedName];
+        return this.settings[CliConfigurationManager.normalizeKey(name)];
     }
 
     public setTabSize(tabSize: number): void {
@@ -120,7 +150,12 @@ export class CliConfigurationManager implements IConfigurationManager {
     }
 
     public setOverridingSettings(settings: any): void {
-        this.merge(settings);
+        // FormattingEngine passes undefined for a file without a
+        // formatterSettingsOverride comment. Each file gets its own manager,
+        // so there is nothing to clear.
+        if (settings) {
+            this.merge(settings);
+        }
     }
 
     public getAll(): Record<string, any> {

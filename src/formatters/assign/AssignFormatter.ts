@@ -151,6 +151,11 @@ export class AssignFormatter extends AFormatter implements IFormatter {
                     longestLeft
                 );
                 break;
+            // NO-ERROR keeps its original whitespace, so it is never pulled onto
+            // the line of a preceding `//` comment (which would comment it out).
+            case SyntaxNodeType.NoError:
+                assignString = FormatterHelper.getCurrentText(node, fullText);
+                break;
             // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
             case SyntaxNodeType.Error:
                 assignString = FormatterHelper.getCurrentText(node, fullText);

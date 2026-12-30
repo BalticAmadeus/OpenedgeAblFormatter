@@ -7,10 +7,19 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ## Unreleased
 
 - Added call ARGUMENTS formatting: spacing around the commas between arguments (`argumentsFormatting`, `argumentsFormattingAddSpaceAfterComma`). Fixes the known `CAST(a,   B)` and method-call argument spacing cases
-- Fixed CLI: an in-file `formatterSettingsOverride` was ignored whenever `--config` was given
 - Fixed ARRAY ACCESS formatting adding one more space before an array access on every run (`STRING( a[1])`, `INPUT  a[1]`), which made formatting non-idempotent
 - Fixed compact-code expansion splitting `RELEASE db.Table.` into two lines (the parser misreads the inner period); no line break is inserted where the source has no whitespace
 - Added AI compact-code round-trip tests, a recorder for real model output (`npm run record-ai-samples`) and a production token benchmark (`npm run benchmark-ai-roundtrip`); see [AI_COMPACT_TOKEN_SAVINGS.md](AI_COMPACT_TOKEN_SAVINGS.md)
+
+## 0.6.0 (2026-12-14)
+
+- Added WHERE keyword location settings for FIND and FOR statements (`findFormattingWhereLocation`, `forFormattingWhereLocation`)
+- Fixed ASSIGN statement alignment inside IF ... THEN, ELSE IF and ELSE blocks
+- Fixed parse errors for preprocessor GET and SET calls with handle arguments
+- Fixed `MOD` keyword parsing and formatting of includes ending with a dot
+- Added idempotency tests and an ABL parser inspector CLI for diagnosing parser issues
+- Modernised CI/CD and improved ADE test data setup guidance
+- Other Improvements [See all](https://github.com/BalticAmadeus/OpenedgeAblFormatter/milestone/24?closed=1)
 
 ## 0.5.5 (2026-07-23)
 

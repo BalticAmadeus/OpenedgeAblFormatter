@@ -6,6 +6,12 @@ src/**
 .gitignore
 .yarnrc
 vsc-extension-quickstart.md
+.github/**
+.claude/**
+AGENTS.md
+CLAUDE.md
+TESTING.md
+scripts/**
 **/tsconfig.json
 **/.eslintrc.json
 **/*.map
@@ -32,3 +38,4 @@ out/mcp/**
 MCP.md
 out/package/**
 scripts/mcp/**
+.ablformatter.json

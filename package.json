@@ -2,7 +2,7 @@
   "name": "openedge-abl-formatter",
   "displayName": "OpenEdge ABL Formatter",
   "description": "Progress OpenEdge (ABL) code formatter",
-  "version": "0.5.5",
+  "version": "0.6.0",
   "icon": "resources/Formatter_LOGO.png",
   "repository": {
     "url": "https://github.com/BalticAmadeus/OpenedgeAblFormatter"
@@ -46,7 +46,7 @@
         "command": "openedgeAblFormatter.formatSelectedCode",
         "title": "Format Selection",
         "category": "OpenEdge ABL Formatter"
-     }
+      }
     ],
     "menus": {
       "editor/title": [
@@ -526,7 +526,7 @@
     "prebenchmark-ai-roundtrip": "npm run compile && npm run build-cli && npm run build-ai-benchmark",
     "build-ai-benchmark": "esbuild ./src/cli/benchmarkAiRoundTrip.ts --bundle --outfile=out/cli/benchmarkAiRoundTrip.js --format=cjs --platform=node --alias:vscode=./src/cli/vscode-stub.js",
     "prerecord-ai-samples": "npm run compile && npm run build-cli",
-    "pretest": "npm run compile && npm run lint",
+    "pretest": "npm run compile && npm run lint && npm run build-cli",
     "lint": "eslint src --ext ts",
     "prep-ui-test": "npm run delete-out && npm run compile && extest setup-tests -s ./.test_dir -e ./.ext_dir -c 1.85.1 -t stable",
     "run-ui-test": "npm run copy-test-settings && npm run copy-test-cases && npm run compile && extest run-tests './out/ui-test/testRunner.js' -s ./.test_dir -e ./.ext_dir -c 1.85.1 -t stable",

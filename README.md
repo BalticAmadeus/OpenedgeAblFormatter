@@ -48,14 +48,15 @@ You can also use the formatter from the command line without VS Code:
 # Format and output to stdout
 node out/cli/cli.js myfile.p
 
-# Format in place
+# Format files or whole folders in place
 node out/cli/cli.js myfile.p --write
+node out/cli/cli.js src --write
 
-# Check if file needs formatting (exit 0 if ok, 1 if needs formatting)
-node out/cli/cli.js myfile.p --check
+# Check formatting, e.g. in CI (exit 0 if ok, 1 if anything needs formatting)
+node out/cli/cli.js src --check
 
-# Use custom config
-node out/cli/cli.js myfile.p --config .ablformatter.json
+# Use a custom config (by default the nearest .ablformatter.json is used)
+node out/cli/cli.js myfile.p --config team-settings.json
 ```
 
 See [CLI.md](./CLI.md) for complete CLI documentation and CI/CD integration examples.
@@ -73,7 +74,9 @@ We implemented extensive settings configuration to allow users to easily tailor 
 | assign formatting align right expression            | string  | Yes         | Yes, No                | Should right expression be aligned by longest one                                       |
 | assign formatting end dot location                  | string  | New aligned | New, New aligned, Same | Should end dot be located on a new line or the same line as the ASSIGN keyword          |
 | find formatting                                     | boolean | true        | true,false             | Enable FIND formatting                                                                  |
+| find formatting where location                      | string  | Same        | New, Same              | Should WHERE keyword be on a new line or the same line as the table name?               |
 | for formatting                                      | boolean | true        | true,false             | Enable FOR formatting                                                                   |
+| for formatting where location                       | string  | Same        | New, Same              | Should WHERE keyword be on a new line or the same line as the table name?               |
 | case formatting                                     | boolean | true        | true,false             | Enable CASE formatting                                                                  |
 | case formatting then location                       | string  | Same        | New, Same              | Should THEN clause be on a new line or the same line as the CASE keyword?               |
 | case formatting do location                         | string  | Same        | New, Same              | Should DO block be on a new line or the same line as the THEN keyword                   |
