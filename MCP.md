@@ -3,8 +3,10 @@
 A small MCP server that lets Claude Code read OpenEdge ABL files in compact
 form, so it spends fewer input tokens on code it only needs for context.
 
-This file is for whoever runs the trial. Testers get
-[scripts/mcp/TESTING.md](scripts/mcp/TESTING.md) inside the zip.
+If you have this repo checked out, start with
+[Try it from this branch](#try-it-from-this-branch). To have people without the
+repo try it, see [Running a trial](#running-a-trial): they get a zip with
+[scripts/mcp/TESTING.md](scripts/mcp/TESTING.md) inside.
 
 ## What the server does
 
@@ -20,6 +22,52 @@ It has one read-only tool, `abl_read_compact`:
   with the normal Read tool before editing it.
 
 The server never writes source files and makes no network calls.
+
+## Try it from this branch
+
+You need Node 18+ and Claude Code. From the repo root:
+
+```bash
+git fetch
+git checkout mcp-compact-read
+npm run mcp-setup -- C:/path/to/your-abl-project
+```
+
+Give the folder you start `claude` in. The command:
+
+- installs dependencies if `node_modules` is missing (`npm ci`);
+- builds the server into `out/mcp/`;
+- registers it with Claude Code with **local scope**: only for you, only for
+  that folder, and nothing is written into the project's files;
+- adds `.abl-mcp/` (the usage log) to the project's `.git/info/exclude`.
+
+Running it again rebuilds and re-registers. Then start Claude Code in the
+project and run `/mcp`: `abl-compact` should show as connected. Work as usual;
+Claude uses `abl_read_compact` for files it only needs for context.
+
+**How much could it save on your code?** This runs without Claude, uploads
+nothing and changes no files:
+
+```bash
+npm run benchmark-minify -- C:/path/to/your-abl-project
+```
+
+It reports how many files pass the syntax-tree check (only those get compacted;
+the server returns the rest unchanged) and the token savings with comments kept
+and stripped. Every rejected file is listed on stderr and the exit code is 1;
+that is normal on real code.
+
+**After a week or two**, see what it did:
+
+```bash
+npm run mcp-report -- --project C:/path/to/your-abl-project
+```
+
+Add `--summary report-<name>.json --label <name>` to get a numbers-only file
+you can send to whoever collects results (see [Combine the results](#3-combine-the-results)).
+
+After changing the minifier or the server, run `npm run build-mcp` and restart
+Claude Code. To unregister: `npm run mcp-remove -- C:/path/to/your-abl-project`.
 
 ## Running a trial
 
@@ -127,6 +175,8 @@ Those explain an A/B result. They don't replace it.
 
 ```bash
 npm run build-mcp                 # out/mcp/ only
+npm run mcp-setup -- <dir>        # build + register for <dir>
+npm run mcp-remove -- <dir>       # unregister
 npm run mcp-report -- --project <dir>
 npm run mcp-ab -- --repo <dir> --tasks tasks.json            # dry run
 npm run mcp-ab-analyze -- --results <dir>/results.jsonl
