@@ -20,6 +20,10 @@ import { FormatterPreviewProvider } from "./providers/FormatterPreviewProvider";
 import { EOL } from "./model/EOL";
 import { FileIdentifier } from "./model/FileIdentifier";
 import { FormattingEngine } from "./formatterFramework/FormattingEngine";
+import {
+    getSelectedLineRange,
+    wrapInExclusion,
+} from "./utils/excludeFromFormatting";
 
 const metamorphicTestingEngine = new MetamorphicEngine<BaseEngineOutput>(
     undefined, //no excessive logging
@@ -102,15 +106,18 @@ export async function activate(context: vscode.ExtensionContext) {
                 return;
             }
 
-            const selectedText = editor.document.getText(selection);
-
-            const newText =
-                `@AblFormatterExcludeStart.\n` +
-                selectedText +
-                `\n@AblFormatterExcludeEnd.`;
+            const { firstLine, lastLine } = getSelectedLineRange(
+                selection.start,
+                selection.end,
+            );
+            const range = new vscode.Range(
+                editor.document.lineAt(firstLine).range.start,
+                editor.document.lineAt(lastLine).range.end,
+            );
+            const lines = editor.document.getText(range).split(/\r?\n/);
 
             await editor.edit((editBuilder) => {
-                editBuilder.replace(selection, newText);
+                editBuilder.replace(range, wrapInExclusion(lines));
             });
         },
     );

@@ -151,6 +151,19 @@ end.
 
 For more examples you can check out our [test directory](resources/functionalTests)
 
+### Excluding Code From Formatting
+
+Select the code, then run **Exclude from formatting** from the right-click menu or the Command Palette. The selected lines are wrapped in annotations that the formatter leaves untouched:
+
+```
+@AblFormatterExcludeStart.
+ASSIGN a   = 1
+       bbb = 2.
+@AblFormatterExcludeEnd.
+```
+
+Select complete statements: an annotation placed in the middle of a statement is not valid ABL.
+
 ### Debugging
 
 We implemented debug mode for looking into tree-sitter issues. You can also enable it:
