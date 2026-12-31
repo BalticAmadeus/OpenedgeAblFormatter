@@ -6,7 +6,6 @@ ablunit_OpenEdge_ABLUnit_Runner_ABLRunner.cls
 adecomm__altbufrpt.p
 adecomm__auddfilt.p
 adecomm__chosobj.w
-adecomm__dblist.p
 adecomm__dlgrecm.p
 //adecomm__dswidfunc.p
 adecomm__dtbldat.p
@@ -17,7 +16,6 @@ adecomm__istbl.i
 adecomm__oscpath.p
 adecomm__palette.w
 adecomm__pwattr.i
-adecomm__pwcmpfl.p
 adecomm__pwcreat.p
 adecomm__pweditor.i
 adecomm__pwmain.p
@@ -41,7 +39,6 @@ adecomm__trigrpt.p
 adecomm__viewasd.w
 adecomm__winmenu.w
 adecomm__y-logic.p
-adecomm__qinit.p
 adecomm_toolmenu.i
 adecomm_toolrun.i
 adecomp__compile.p
@@ -78,7 +75,6 @@ aderes_j-table2.p
 aderes_l-layout.p
 aderes_r-label.p
 aderes_r-write.p
-aderes_restrict.i
 aderes_s-zap.p
 aderes_u-logo.p
 aderes_y-format.p
@@ -107,7 +103,6 @@ adeuib__newfunc.w
 adeuib__newobj.w
 adeuib__newobject.w
 adeuib__oeidepref.p
-adeuib__ppuscal.w
 adeuib__prpsdo.p
 adeuib__prpsmar.p
 adeuib__rdcomb.p
@@ -122,9 +117,7 @@ adeuib__recreat.p
 adeuib__seprocs.i
 adeuib__setdesignwin.p
 adeuib__showlbl.p
-adeuib__smoupg.w
 adeuib__tempdb.w
-adeuib__ttmaint.w
 adeuib__ttysx.p
 adeuib__tview.w
 adeuib__uibmain.p
@@ -139,10 +132,8 @@ adeuib__undsele.p
 adeuib__undtext.p
 adeuib__undtogg.p
 adeuib__updmenu.p
-adeuib__usecust.p
 adeuib__widgetidassign.w
 adeuib__windpos.p
-adeuib_abmbarprop.i
 adeuib_addlabel.i
 adeuib_atog-dis.i
 adeuib_custprop.i
@@ -182,7 +173,6 @@ adm2_support_vb2bdata.w
 adm2_support_viewerd.w
 adm2_timesdfv.w
 auditing_include__xmlsec.i
-auditing__auditmainw.w
 auditing_src_adm2_admmsgs.i
 auditing_ui__addmultevents.w
 auditing_ui__audeventmaintw.w
@@ -284,7 +274,6 @@ OpenEdge_DataAdmin_DataAccess_DataAccess.cls
 OpenEdge_DataAdmin_DataAdminCollection.cls
 OpenEdge_DataAdmin_DataSource_AuthTagDataSource.cls
 OpenEdge_DataAdmin_DataSource_DatabaseOptionDataSource.cls
-OpenEdge_DataAdmin_DataSource_FieldDataSource.cls
 OpenEdge_DataAdmin_DataSource_GrantedRoleDataSource.cls
 OpenEdge_DataAdmin_DataSource_RoleDataSource.cls
 OpenEdge_DataAdmin_DataSource_UserDataSource.cls
@@ -292,7 +281,6 @@ OpenEdge_DataAdmin_DataSource_UserFieldPermissionDataSource.cls
 OpenEdge_DataAdmin_DataSource_UserTablePermissionDataSource.cls
 OpenEdge_DataAdmin_PartitionPolicyDetailSet.cls
 OpenEdge_DataAdmin_PartitionPolicySet.cls
-OpenEdge_DataAdmin_ServerCommand_TableDataCommand.cls
 OpenEdge_DataAdmin_TenantGroupSet.cls
 OpenEdge_DataAdmin_TenantSet.cls
 OpenEdge_DataAdmin_Util_dbCanMigrate.p
@@ -304,7 +292,6 @@ prodict_dump__dmpsddl.p
 prodict_dump__dmpsec.p
 prodict_dump__lod_dbs.p
 prodict_dump__loddbff.p
-prodict_dump__lodv5df.p
 prodict_dump_d.p
 prodict_dump_inc.p
 prodict_gate__gat_cmp.p
@@ -357,7 +344,6 @@ prodict_user__usrtget.p
 prodict_user__usrtrax.p
 prodict_user__usruchg.p
 prodict_user__usrwdth.p
-prodict_user__usrpfed.p
 prodict_user_usermenu.i
 prohelp__keybrd.p
 prores_a-field.p
@@ -374,7 +360,6 @@ prores_d-main.p
 prores_i-pick.p
 prores_l-main.p
 prores_r-main.p
-prores_r-write.p
 prores_results.i
 prores_s-quoter.p
 prores_u-browse.i
@@ -387,7 +372,6 @@ protools__runtimewidgetid.p
 protools__scrcap.w
 protools__smoupg.p
 protools__v89conv.w
-protools__walker.w
 protools__widgetidassign.p
 seclib_OpenEdge_Security_PAMStatusEnum.cls
 seclib_OpenEdge_Security_Provider_ProviderConfig.cls
@@ -399,10 +383,8 @@ webtools_util__fileact.w
 webutil_e4gl-gen.p
 webutil__sdoinfo.p
 workshop__proprty.w
-darest_delete_tenants.p
 darest_get_tenants.p
 prores_q-main.p
-adeedit_pcompile.i
 adeuib__abmbar.w
 adeuib__datasrc.w
 adeuib__newobject.w
@@ -421,7 +403,6 @@ webtools_edtscrpt.w
 webtools_helpsrch.w
 //010 issues <--
 adeuib__accsect.p
-adeuib__advprop.w
 adecomp_compvars.i
 auditing_include__xmlsec.i
 corelib_OpenEdge_Core_EncodedString.cls
@@ -448,7 +429,6 @@ prodict_ora__ora_lkg.p
 //015 issues -->
 adecomm_cbdown.i
 adecomm_lstdn.i
-adecomp__ppath.p
 adedict_FLD_lob-misc.i
 adeedit__dlgsbuf.p
 aderes_f-store.p
@@ -492,3 +472,23 @@ adeuib__rdtogg.p
 netlib_OpenEdge_Web_DataObject_Writer_OpenAPI30ServiceWriter.cls
 netlib_OpenEdge_Net_HTTP_Lib_ABLSockets_ABLSocketLibraryBuilder.cls
 darest_get_users.p
+//018 issues -->
+adecomm_prtrpt.i
+adecomm__s-alert2.p
+adedict_IDX__idxprop.p
+adedict_SEQ__seqprop.p
+adedict_TBL__tblprop.p
+aderes__aint.p
+aderes__mstate.p
+adeuib__uibrows.p
+adeweb__rdqury.p
+adm_template_pnstates.i
+adm2_folder.w
+auditing_adm2_aud_folder.w
+OpenEdge_DataAdmin_Entity.cls
+prodict_gate_gat_mdi3.i
+prohelp__rcntmsg.p
+protools__psplus.w
+webtools_appmgr.p
+workshop__rdqury.p
+//018 issues <--
