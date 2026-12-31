@@ -1,5 +1,8 @@
 name: VSCode Insiders Daily Stability Test
 
+permissions:
+    contents: read
+
 on:
     schedule:
         - cron: "0 4 * * *" #4:00 AM UTC
