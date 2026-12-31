@@ -12,6 +12,7 @@ import { IDebugManager } from "../providers/IDebugManager";
 import { MetamorphicEngine } from "../mtest/MetamorphicEngine";
 import { BaseEngineOutput } from "../mtest/EngineParams";
 import { bodyBlockKeywords, SyntaxNodeType } from "../model/SyntaxNodeType";
+import { FormatterHelper } from "./FormatterHelper";
 import { ExcludeAnnotationType } from "../model/ExcludeAnnotationType";
 
 export class FormattingEngine {
@@ -143,8 +144,12 @@ export class FormattingEngine {
                     ) {
                         this.skipFormatting = false;
 
-                        const parent = cursor.currentNode().parent;
-                        if (parent && cursor.gotoParent()) {
+                        // Ending in the middle of a statement: leave the rest
+                        // of it alone. Between statements, carry on.
+                        if (
+                            !this.followsCompleteStatement(node, fullText) &&
+                            cursor.gotoParent()
+                        ) {
                             cursor.gotoNextSibling();
                         }
                     }
@@ -166,7 +171,9 @@ export class FormattingEngine {
                 // Parse and process the current node
                 if (
                     !this.skipFormatting &&
-                    !bodyBlockKeywords.hasFancy(node.type, "")
+                    !bodyBlockKeywords.hasFancy(node.type, "") &&
+                    // Reformatting it could rewrite the excluded code inside
+                    !this.containsExcludeEnd(node)
                 ) {
                     const codeEdit = this.parse(node, fullText, formatters);
 
@@ -191,6 +198,32 @@ export class FormattingEngine {
                 }
             }
         }
+    }
+
+    private followsCompleteStatement(
+        node: SyntaxNode,
+        fullText: FullText
+    ): boolean {
+        let previous = node.previousSibling;
+        while (previous?.type === "comment") {
+            previous = previous.previousSibling;
+        }
+        // node.text is stale once earlier edits have moved the node
+        return (
+            !!previous &&
+            FormatterHelper.getCurrentText(previous, fullText)
+                .trim()
+                .endsWith(".")
+        );
+    }
+
+    private containsExcludeEnd(node: SyntaxNode): boolean {
+        return node.children.some(
+            (child) =>
+                child.type === SyntaxNodeType.Annotation &&
+                child.children[1]?.toString() ===
+                    '("' + ExcludeAnnotationType.excludeEndAnnotation + '")'
+        );
     }
 
     /*
