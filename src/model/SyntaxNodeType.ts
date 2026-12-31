@@ -152,6 +152,7 @@ export enum SyntaxNodeType {
     NoPrefetchKeyword = "NO-PREFETCH",
     NoErrorKeyword = "NO-ERROR",
     AssignKeyword = "ASSIGN",
+    PreprocessorDirective = "preprocessor_directive",
     EachKeyword = "EACH",
     EndKeyword = "END",
     ExtentKeyword = "EXTENT",
