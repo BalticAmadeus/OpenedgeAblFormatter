@@ -106,12 +106,24 @@ export class AssignFormatter extends AFormatter implements IFormatter {
             }
         }
 
-        resultString += this.getFormattedEndDot(fullText);
+        const lastStatementPart = children
+            .filter(
+                (child) => child.type !== "comment" && child.type !== "."
+            )
+            .pop();
+
+        resultString += this.getFormattedEndDot(
+            fullText,
+            lastStatementPart?.type === SyntaxNodeType.PreprocessorDirective
+        );
 
         return resultString;
     }
 
-    private getFormattedEndDot(fullText: Readonly<FullText>): string {
+    private getFormattedEndDot(
+        fullText: Readonly<FullText>,
+        followsPreprocessorDirective: boolean
+    ): string {
         if (this.settings.endDotAlignment()) {
             return (
                 fullText.eolDelimiter +
@@ -123,7 +135,11 @@ export class AssignFormatter extends AFormatter implements IFormatter {
                 ) +
                 "."
             );
-        } else if (this.settings.endDotLocationNew()) {
+        } else if (
+            this.settings.endDotLocationNew() ||
+            // "&ENDIF." would break the directive
+            followsPreprocessorDirective
+        ) {
             return fullText.eolDelimiter + ".";
         } else {
             return ".";
@@ -156,6 +172,12 @@ export class AssignFormatter extends AFormatter implements IFormatter {
             case SyntaxNodeType.NoError:
                 assignString = FormatterHelper.getCurrentText(node, fullText);
                 break;
+            case SyntaxNodeType.PreprocessorDirective:
+                assignString = this.getPreprocessorDirectiveString(
+                    node,
+                    fullText
+                );
+                break;
             // Parse failure: passthrough only — never rebuild from it. See AGENTS.md.
             case SyntaxNodeType.Error:
                 assignString = FormatterHelper.getCurrentText(node, fullText);
@@ -169,6 +191,62 @@ export class AssignFormatter extends AFormatter implements IFormatter {
                 break;
         }
         return assignString;
+    }
+
+    // Puts the directive on its own line, at the assignment column. Its body is
+    // a single opaque token, so it is only shifted as a whole, never reformatted.
+    private getPreprocessorDirectiveString(
+        node: SyntaxNode,
+        fullText: Readonly<FullText>
+    ): string {
+        const [firstLine, ...otherLines] = FormatterHelper.getCurrentText(
+            node,
+            fullText
+        )
+            .trim()
+            .split(fullText.eolDelimiter);
+
+        const targetColumn = this.getAssignmentColumn();
+        // The "&" token starts at the end of the previous line, so only its
+        // end position gives the column the directive is written at
+        const ampersand = node.child(0);
+        const sourceColumn = ampersand
+            ? ampersand.endPosition.column - 1
+            : targetColumn;
+        const shift = targetColumn - sourceColumn;
+
+        // Indenting inside a multi-line string would change its value
+        const hasOpenString = [firstLine, ...otherLines].some(
+            (line) =>
+                (line.split('"').length - 1) % 2 !== 0 ||
+                (line.split("'").length - 1) % 2 !== 0
+        );
+
+        const shiftedLines = otherLines.map((line) => {
+            if (hasOpenString || line.trim() === "") {
+                return line;
+            }
+            if (shift >= 0) {
+                return " ".repeat(shift) + line;
+            }
+            const indentation = line.length - line.trimStart().length;
+            return line.slice(Math.min(-shift, indentation));
+        });
+
+        return (
+            fullText.eolDelimiter +
+            " ".repeat(targetColumn) +
+            [firstLine, ...shiftedLines].join(fullText.eolDelimiter)
+        );
+    }
+
+    private getAssignmentColumn(): number {
+        return (
+            this.startColumn +
+            (this.settings.newLineAfterAssign()
+                ? this.settings.tabSize()
+                : SyntaxNodeType.AssignKeyword.length + 1)
+        );
     }
 
     private getAssignmentString(

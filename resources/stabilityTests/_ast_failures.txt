@@ -68,7 +68,6 @@ aderes__adeploy.p
 aderes__atalias.p
 aderes_aderes.p
 aderes_b-write.p
-aderes_c-header.p
 aderes_f-format.p
 aderes_f-motion.p
 aderes_f-write.p
@@ -76,7 +75,6 @@ aderes_fbfuncs.i
 aderes_j-link.p
 aderes_j-table2.p
 aderes_l-layout.p
-aderes_r-label.p
 aderes_r-write.p
 aderes_restrict.i
 aderes_s-zap.p
@@ -146,7 +144,6 @@ adeuib_abmbarprop.i
 adeuib_addlabel.i
 adeuib_atog-dis.i
 adeuib_custprop.i
-adeuib_readinit.i
 adeuib_seprocs2.i
 adeuib_tog-disp.i
 adeuib_uibmdefs.i
@@ -297,7 +294,6 @@ OpenEdge_DataAdmin_TenantGroupSet.cls
 OpenEdge_DataAdmin_TenantSet.cls
 OpenEdge_DataAdmin_Util_dbCanMigrate.p
 OpenEdge_DataAdmin_Util_dbconnectionrole_status.p
-prodict__dctgues.p
 prodict_aud__aud-pol.p
 prodict_dump__dmpincr.p
 prodict_dump__dmpsddl.p
